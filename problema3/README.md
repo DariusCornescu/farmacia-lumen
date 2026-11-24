@@ -5,6 +5,76 @@ reaprovizionare și algoritmi de rutare pe aceleași date. Enunțul este în `EN
 
 Python 3.12, doar biblioteca standard.
 
+## Metoda propusă
+
+### Cum am privit problema
+
+Aprovizionarea farmaciilor este o problemă de rutare a vehiculelor cu capacitate (CVRP) legată de
+o problemă de stocuri. Există un depozit (Chitila), 19 farmacii, 66 de produse și un camion de
+1.200 de unități, iar în fiecare zi trebuie decis ce primește fiecare farmacie și pe ce traseu.
+
+Formula de bază are trei slăbiciuni:
+
+- vizitează fiecare farmacie la 3 zile, indiferent dacă are nevoie sau nu;
+- trimite o cursă separată depozit → farmacie → depozit pentru fiecare farmacie;
+- când depozitul nu are destulă marfă, servește întâi farmaciile cu id mic, nu pe cele care au
+  cea mai mare nevoie, și dă loturile în ordinea intrării în depozit (FIFO), nu după expirare.
+
+Cele trei metrici nu se pot optimiza perfect în același timp. Mai multe livrări scad
+episoadele fără stoc, dar cresc kilometrii; stocuri mai mari pe raft scad lipsurile, dar cresc
+produsele expirate. Metoda caută un compromis, cu o condiție minimă: politica nouă nu are voie să
+iasă mai slabă decât baseline-ul la niciuna dintre cele trei metrici.
+
+### Ideile metodei
+
+1. **Stocul se distribuie după nevoie, nu după id.** Pentru fiecare farmacie și produs se
+   estimează cât se vinde pe zi și câte zile mai ajunge stocul. Când depozitul nu are destul,
+   este servită întâi farmacia cu cele mai puține zile de acoperire.
+2. **Cererea se estimează pe farmacie, nu pe zonă.** Estimarea este o medie mobilă exponențială
+   a vânzărilor din fiecare farmacie. Zilele în care raftul a fost gol sunt sărite, pentru că
+   atunci vânzarea zero nu înseamnă că nu există cerere. Promoțiile din calendar sunt luate în
+   calcul.
+3. **Nu batem drumul pentru puțin.** O farmacie este vizitată doar când riscul de a rămâne fără
+   stoc depășește un prag, iar pragul crește cu distanța față de depozit. Farmaciile îndepărtate
+   sunt vizitate mai rar, dar primesc mai multe zile de stoc la o livrare.
+4. **Farmaciile apropiate urcă în același camion.** Când un camion pleacă oricum, farmaciile de
+   lângă traseul lui care ar avea nevoie de o vizită în următoarele zile sunt aprovizionate
+   acum, dacă ocolul este mic.
+5. **Medicamentele cu expirare mai îndepărtată ajung în zonele vizitate rar.** La depozit,
+   lotul care expiră primul pleacă primul (FEFO), dar numai spre o farmacie care îl vinde până
+   la expirare, după viteza de vânzare a acelei farmacii. Astfel, farmaciile rar vizitate sau
+   cu vânzări mici primesc loturi cu termen mai lung.
+6. **Traseele se construiesc cu o colonie de furnici (ACO).** Fiecare furnică alege următoarea
+   farmacie după probabilitatea p ∝ τ^α · η^β, unde τ este feromonul depus de traseele bune, iar
+   η este economia de drum obținută când două farmacii sunt legate în aceeași cursă (euristica
+   Clarke & Wright). Parametrii sunt α = 1, β = 2, 10 furnici, 50 de iterații, evaporare 0,1 și
+   limite pentru feromon. La final, fiecare traseu este îmbunătățit cu 2-opt. Seed-ul este fix,
+   deci rezultatele se pot reproduce, iar un algoritm exact servește ca referință pe zilele mici.
+
+### Rezultate
+
+Pe cele 301 zile din baza de date, fără promoții:
+
+| | Baseline | Metoda propusă, fără limită | Limită 1.300 km/traseu | Limită 1.050 km/traseu |
+|---|---|---|---|---|
+| Episoade fără stoc | 70.994 | 3.253 | 3.231 | 3.534 |
+| Km parcurși | 921.800 | 258.334 | 262.587 | 300.047 |
+| Unități expirate | 10.584 | 993 | 993 | 1.054 |
+| Curse | 1.900 | 424 | 437 | 469 |
+
+Metoda nu este mai slabă decât baseline-ul la nicio metrică, în niciuna dintre variante.
+Ablațiile (`ablation.py`) arată că cea mai mare parte din câștig vine din vizitele după nevoie,
+din gruparea farmaciilor în același camion și din FEFO. Rutarea ACO contribuie mai puțin:
+Clarke & Wright cu căutare locală dă trasee aproape la fel de scurte, de circa 100 de ori mai
+repede (`benchmark_routers.py`).
+
+### Limitări
+
+- Cererea este luată din vânzările înregistrate, plafonate de stocul baseline-ului.
+- Parametrii au fost reglați pe aceleași 301 de zile pe care au fost evaluați.
+- Livrarea se face în aceeași zi în care se comandă, ceea ce este optimist pentru traseele lungi.
+  Ce aș face mai departe este descris în [Next-Steps.md](Next-Steps.md).
+
 ## Rulare
 
 Din acest folder:
