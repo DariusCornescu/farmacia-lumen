@@ -4,9 +4,9 @@
 
 - Folosiți **claude code / codex / pi / alt harness** pentru a găsi un algoritm de aprovizionare mai bun.
 - Pe următoarele metrici:
-    - **episoade out of stoc** (zi × produs per farmacie fără stoc);
-    - **kilometri parcurși** în timpul distribuției;
-    - **produse expirate** mai puține.
+- **episoade out of stoc** (zi × produs per farmacie fără stoc);
+- **kilometri parcurși** în timpul distribuției;
+- **produse expirate** mai puține.
 
 ## Fișiere
 
