@@ -16,6 +16,44 @@
   align-items: start;
 }
 
+/* A few headline figures at the top of a card. */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.stats > div {
+  display: grid;
+  gap: 2px;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-muted);
+}
+
+.stats dt {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+.stats dd {
+  margin: 0;
+  font-size: var(--font-size-lg);
+  font-weight: 650;
+}
+
+.stats .statNote {
+  font-size: var(--font-size-xs);
+  font-weight: 400;
+  color: var(--color-text-muted);
+}
+
+.listTitle {
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+}
+
 .scroll {
   overflow-x: auto;
 }

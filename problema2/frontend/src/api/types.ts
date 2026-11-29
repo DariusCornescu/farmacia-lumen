@@ -400,3 +400,43 @@ export interface ProductsAnalysis {
   months: string[];
   margin: CategoryMarginSeries[];
 }
+
+// --- Analyses: basket ---
+
+export interface ReceiptSizesInfo {
+  /** Receipts with at least one sale line; receipts holding only returns are left out. */
+  receipts: number;
+  single: number;
+  single_pct: number | null;
+  avg_value: number;
+  avg_single: number;
+  avg_multi: number;
+}
+
+export interface SubcategoryAloneRow {
+  subcategory: string;
+  receipts: number;
+  single_receipts: number;
+  /** Share of the receipts holding the subcategory where it is the only line. */
+  alone_pct: number | null;
+}
+
+export interface ProductPairRow {
+  a: string;
+  b: string;
+  together: number;
+  expected: number;
+  lift: number;
+}
+
+export interface BasketAnalysis {
+  scope: ScopeInfo;
+  period: PeriodInfo;
+  receipts: ReceiptSizesInfo;
+  subcategories: SubcategoryAloneRow[];
+  /** Pairs are always counted on the whole network. */
+  pairs_scope: "country";
+  pair_baskets: number;
+  pair_min_together: number;
+  pairs: ProductPairRow[];
+}

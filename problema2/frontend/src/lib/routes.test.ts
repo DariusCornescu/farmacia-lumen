@@ -30,6 +30,7 @@ describe("pagePath", () => {
     expect(pagePath("analize/stoc", { level: "store", store: "titan" })).toBe("/analize/stoc/farmacie/titan");
     expect(pagePath("analize/farmacii", COUNTRY)).toBe("/analize/farmacii");
     expect(pagePath("analize/produse", COUNTRY)).toBe("/analize/produse");
+    expect(pagePath("analize/cos", COUNTRY)).toBe("/analize/cos");
   });
 });
 
