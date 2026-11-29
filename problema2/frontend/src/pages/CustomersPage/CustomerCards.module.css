@@ -4,6 +4,13 @@
   gap: var(--space-4);
 }
 
+/* On a tablet four cards would wrap as three plus one; two by two reads better. */
+@media (max-width: 960px) {
+  .kpis {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
 .kpi {
   display: grid;
   gap: var(--space-1);
