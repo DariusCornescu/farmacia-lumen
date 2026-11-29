@@ -29,6 +29,7 @@ describe("pagePath", () => {
     expect(pagePath("analize/stoc", { level: "county", county: "cluj" })).toBe("/analize/stoc/judet/cluj");
     expect(pagePath("analize/stoc", { level: "store", store: "titan" })).toBe("/analize/stoc/farmacie/titan");
     expect(pagePath("analize/farmacii", COUNTRY)).toBe("/analize/farmacii");
+    expect(pagePath("analize/produse", COUNTRY)).toBe("/analize/produse");
   });
 });
 

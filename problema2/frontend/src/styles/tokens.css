@@ -41,6 +41,14 @@
   --stock-bine: #1f7a55;
   --stock-mult: #2563a8;
 
+  /* Six series colors for charts with several lines, told apart in both themes */
+  --series-1: #0f7a55;
+  --series-2: #2563a8;
+  --series-3: #c2571a;
+  --series-4: #7b4bb5;
+  --series-5: #a07800;
+  --series-6: #c2417a;
+
   /* Map: five steps per measure, light to strong, plus the three target states */
   --map-empty: #eef1ef;
   --map-stroke: #ffffff;
@@ -106,6 +114,12 @@
     --stock-putin: #e6b93f;
     --stock-bine: #4fc493;
     --stock-mult: #6aa9e9;
+    --series-1: #3ecf9a;
+    --series-2: #6aa9e9;
+    --series-3: #f0915d;
+    --series-4: #b691e8;
+    --series-5: #e6b93f;
+    --series-6: #ee7fb0;
     --map-empty: #161e1b;
     --map-stroke: #0d1311;
     --map-revenue-1: #1b4638;
@@ -148,6 +162,12 @@
   --stock-putin: #e6b93f;
   --stock-bine: #4fc493;
   --stock-mult: #6aa9e9;
+  --series-1: #3ecf9a;
+  --series-2: #6aa9e9;
+  --series-3: #f0915d;
+  --series-4: #b691e8;
+  --series-5: #e6b93f;
+  --series-6: #ee7fb0;
   --map-empty: #161e1b;
   --map-stroke: #0d1311;
   --map-revenue-1: #1b4638;

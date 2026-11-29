@@ -351,3 +351,52 @@ export interface StoreProductivity {
   ranked_stores: number;
   rows: StoreProductivityRow[];
 }
+
+// --- Analyses: products ---
+
+export interface PriceBand {
+  label: string;
+  low: number;
+  /** null for the open-ended top band. */
+  high: number | null;
+}
+
+export interface PricedProduct {
+  name: string;
+  price: number;
+}
+
+export interface CategoryPrices {
+  category: NamedRef;
+  /** Products per price band, cheapest first, in the order of `bands`. */
+  bands: PricedProduct[][];
+  products: number;
+  min_price: number;
+  median_price: number;
+  max_price: number;
+  median_change_pct: number | null;
+}
+
+export interface CategoryProfit {
+  category: NamedRef;
+  revenue: number;
+  profit: number;
+  margin_pct: number | null;
+}
+
+export interface CategoryMarginSeries {
+  category: NamedRef;
+  values: (number | null)[];
+}
+
+export interface ProductsAnalysis {
+  scope: ScopeInfo;
+  period: PeriodInfo;
+  prices_as_of: string;
+  prices_compared_with: string;
+  bands: PriceBand[];
+  prices: CategoryPrices[];
+  profit: CategoryProfit[];
+  months: string[];
+  margin: CategoryMarginSeries[];
+}

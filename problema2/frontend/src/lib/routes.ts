@@ -3,10 +3,11 @@
 export type Page = "harta" | "grafice" | "clienti" | "analize";
 
 /** Sections of the analyses page; each has its own address, e.g. /analize/stoc/judet/cluj. */
-export type AnalysesSection = "stoc" | "farmacii";
+export type AnalysesSection = "stoc" | "produse" | "farmacii";
 
 export const ANALYSES_SECTIONS: { id: AnalysesSection; label: string }[] = [
   { id: "stoc", label: "Stoc" },
+  { id: "produse", label: "Produse" },
   { id: "farmacii", label: "Farmacii" },
 ];
 
