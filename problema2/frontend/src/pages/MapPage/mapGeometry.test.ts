@@ -4,6 +4,8 @@ import {
   calloutLeaderEnd,
   COUNTY_SHAPES,
   findShape,
+  isInsideCounty,
+  moveInland,
   labelPosition,
   MAP_HEIGHT,
   MAP_WIDTH,
@@ -81,6 +83,37 @@ describe("spreadPoints", () => {
     expect(placed.map((p) => p.point)).toEqual([[100, 100], [103, 100]]);
   });
 
+  it("turns the circle until every point fits", () => {
+    const leftHalf = (_: string, [x]: [number, number]) => x <= 100.5;
+    const placed = spreadPoints([{ item: "a", point: [100, 100] }, { item: "b", point: [100, 101] }], 1, leftHalf);
+    expect(placed.every((p) => leftHalf(p.item, p.point))).toBe(true);
+  });
+});
+
+describe("moveInland", () => {
+  it("pulls a store on the Constanța shore onto land", () => {
+    const shore = projectPoint(28.6383, 44.1733)!;
+    expect(isInsideCounty("constanta", shore, 1)).toBe(false);
+    const moved = moveInland("constanta", shore, 1);
+    expect(isInsideCounty("constanta", moved, 1)).toBe(true);
+    expect(Math.hypot(moved[0] - shore[0], moved[1] - shore[1])).toBeLessThan(15);
+  });
+
+  it("leaves an inland store where it is", () => {
+    const cluj = projectPoint(23.6236, 46.7712)!;
+    expect(moveInland("cluj", cluj, 1)).toEqual(cluj);
+  });
+});
+
+describe("isInsideCounty", () => {
+  it("tells land from the Black Sea", () => {
+    expect(isInsideCounty("constanta", findShape("constanta")!.centroid, 1)).toBe(true);
+    expect(isInsideCounty("constanta", projectPoint(28.75, 44.17)!, 1)).toBe(false);
+  });
+
+  it("never constrains a point in an unknown county", () => {
+    expect(isInsideCounty("atlantida", [0, 0], 1)).toBe(true);
+  });
 });
 
 describe("labelPosition", () => {

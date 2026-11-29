@@ -8,9 +8,11 @@ import {
   calloutLeaderEnd,
   COUNTY_SHAPES,
   findShape,
+  isInsideCounty,
   labelPosition,
   MAP_HEIGHT,
   MAP_WIDTH,
+  moveInland,
   NO_ZOOM,
   projectPoint,
   spreadPoints,
@@ -105,9 +107,14 @@ export function RomaniaMap(props: Props) {
   const points = useMemo(() => {
     const projected = stores.flatMap((store) => {
       const point = projectPoint(store.lon, store.lat);
-      return point ? [{ item: store, point }] : [];
+      return point ? [{ item: store, point: moveInland(store.county_slug, point, zoom.k) }] : [];
     });
-    return spreadPoints(projected, zoom.k);
+    const onLand = (store: MapStore, point: Point) => isInsideCounty(store.county_slug, point, zoom.k);
+    // Spread points stay on land too: the circle turns first, and a point still in the sea is pulled inland.
+    return spreadPoints(projected, zoom.k, onLand).map((placed) => ({
+      ...placed,
+      point: moveInland(placed.item.county_slug, placed.point, zoom.k),
+    }));
   }, [stores, zoom.k]);
   const zoomed = selectedShape !== null;
   const outlined = findShape(selectedCounty ?? highlightedCounty);

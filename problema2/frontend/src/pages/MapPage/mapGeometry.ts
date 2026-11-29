@@ -1,5 +1,5 @@
 /** Geometry of the Romania map: projected county shapes, store positions and the zoom transform. */
-import { geoMercator, geoPath } from "d3-geo";
+import { geoContains, geoMercator, geoPath } from "d3-geo";
 import type { FeatureCollection, Polygon } from "geojson";
 
 import countiesJson from "../../assets/romania-counties.json";
@@ -51,6 +51,41 @@ export function findShape(slug: string | null): CountyShape | null {
   return COUNTY_SHAPES.find((shape) => shape.slug === slug) ?? null;
 }
 
+const LAND_MARGIN = 6; // screen pixels a point keeps from the county edge, so the dot never sits in the sea
+
+/**
+ * Whether a map position lies inside the county, at least `LAND_MARGIN` screen pixels from its edge.
+ * Unknown counties never constrain a point.
+ */
+export function isInsideCounty(slug: string, [x, y]: Point, zoom: number): boolean {
+  const feature = collection.features.find((f) => f.properties.slug === slug);
+  if (!feature) return true;
+  const margin = LAND_MARGIN / zoom;
+  const probes: Point[] = [[x, y], [x + margin, y], [x - margin, y], [x, y + margin], [x, y - margin]];
+  return probes.every((probe) => {
+    const lonLat = projection.invert?.(probe);
+    return lonLat ? geoContains(feature, lonLat) : true;
+  });
+}
+
+const INLAND_STEPS = 50;
+
+/**
+ * Moves a point that sits on the coast (a store in Constanța) toward the county's center,
+ * just far enough that its dot is drawn on land at this zoom.
+ */
+export function moveInland(slug: string, point: Point, zoom: number): Point {
+  const shape = findShape(slug);
+  if (!shape || isInsideCounty(slug, point, zoom)) return point;
+  const [cx, cy] = shape.centroid;
+  for (let step = 1; step <= INLAND_STEPS; step++) {
+    const t = step / INLAND_STEPS;
+    const candidate: Point = [point[0] + (cx - point[0]) * t, point[1] + (cy - point[1]) * t];
+    if (isInsideCounty(slug, candidate, zoom)) return candidate;
+  }
+  return shape.centroid;
+}
+
 /** Map position of a longitude/latitude pair. */
 export function projectPoint(lon: number | null, lat: number | null): Point | null {
   if (lon === null || lat === null) return null;
@@ -83,11 +118,18 @@ export interface PlacedPoint<T> {
 const OVERLAP_DISTANCE = 13; // screen pixels under which two points cover each other
 const SPREAD_RADIUS = 9; // screen pixels from the shared center to each spread point
 
+const SPREAD_TURNS = 12; // rotations of the circle tried until every point lands where it fits
+
 /**
  * Moves points that would overlap on screen (stores in the same city) onto a small circle
  * around their shared center, so each one stays visible and clickable at the current zoom.
+ * The circle is turned until `fits` accepts every point (a coastal city keeps its points on land).
  */
-export function spreadPoints<T>(points: { item: T; point: Point }[], zoom: number): PlacedPoint<T>[] {
+export function spreadPoints<T>(
+  points: { item: T; point: Point }[],
+  zoom: number,
+  fits: (item: T, point: Point) => boolean = () => true,
+): PlacedPoint<T>[] {
   const clusters: { item: T; point: Point }[][] = [];
   for (const entry of points) {
     const near = clusters.find((cluster) =>
@@ -104,14 +146,20 @@ export function spreadPoints<T>(points: { item: T; point: Point }[], zoom: numbe
     if (cluster.length === 1) return [{ ...cluster[0], labelSide: "right" as const }];
     const centerX = cluster.reduce((total, entry) => total + entry.point[0], 0) / cluster.length;
     const centerY = cluster.reduce((total, entry) => total + entry.point[1], 0) / cluster.length;
-    return cluster.map((entry, index) => {
-      // Start on the left and go around, so two points sit side by side.
-      const angle = Math.PI + (2 * Math.PI * index) / cluster.length;
-      const dx = (Math.cos(angle) * SPREAD_RADIUS) / zoom;
-      const dy = (Math.sin(angle) * SPREAD_RADIUS) / zoom;
-      const point: Point = [centerX + dx, centerY + dy];
-      return { item: entry.item, point, labelSide: dx < 0 ? ("left" as const) : ("right" as const) };
-    });
+    const placeAt = (turn: number) =>
+      cluster.map((entry, index) => {
+        // Start on the left and go around, so two points sit side by side.
+        const angle = Math.PI + (2 * Math.PI * (index + turn / SPREAD_TURNS)) / cluster.length;
+        const dx = (Math.cos(angle) * SPREAD_RADIUS) / zoom;
+        const dy = (Math.sin(angle) * SPREAD_RADIUS) / zoom;
+        const point: Point = [centerX + dx, centerY + dy];
+        return { item: entry.item, point, labelSide: dx < 0 ? ("left" as const) : ("right" as const) };
+      });
+    for (let turn = 0; turn < SPREAD_TURNS; turn++) {
+      const placed = placeAt(turn);
+      if (placed.every((p) => fits(p.item, p.point))) return placed;
+    }
+    return placeAt(0);
   });
 }
 
