@@ -23,6 +23,7 @@ import styles from "./AnalysesPage.module.css";
 import { SectionNav } from "./SectionNav";
 import { PAGE_PARAM } from "./stockView";
 import { StockSection } from "./StockSection";
+import { StoresSection } from "./StoresSection";
 
 /** Analyses page: one section at a time, each with its own address, under the usual scope filters. */
 export function AnalysesPage() {
@@ -87,11 +88,13 @@ function AnalysesSectionPage({ section }: { section: AnalysesSection }) {
         onScopeChange={goTo}
         onCategoryChange={setCategory}
         onReset={resetFilters}
+        showCategory={section === "stoc"}
       />
       <div className={styles.section}>
         {section === "stoc" && (
           <StockSection resolved={resolved} months={period.length} category={category} />
         )}
+        {section === "farmacii" && <StoresSection resolved={resolved} months={period.length} />}
       </div>
     </PageShell>
   );

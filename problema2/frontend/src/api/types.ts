@@ -324,3 +324,30 @@ export interface StockProducts {
   total_rows: number;
   rows: StockProductRow[];
 }
+
+// --- Analyses: stores ---
+
+export interface StoreProductivityRow {
+  store: NamedRef;
+  store_status: StoreStatus;
+  sqm: number | null;
+  staff: number | null;
+  /** Months the store was open in the period; 0 when closed all period. */
+  active_months: number;
+  revenue: number;
+  revenue_per_month: number | null;
+  per_sqm: number | null;
+  per_staff: number | null;
+  /** Place among the network stores open in the period, 1 = highest. */
+  rank_sqm: number | null;
+  rank_staff: number | null;
+}
+
+export interface StoreProductivity {
+  scope: ScopeInfo;
+  period: PeriodInfo;
+  network_median_per_sqm: number | null;
+  network_median_per_staff: number | null;
+  ranked_stores: number;
+  rows: StoreProductivityRow[];
+}
