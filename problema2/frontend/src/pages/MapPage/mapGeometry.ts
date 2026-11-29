@@ -122,6 +122,18 @@ const LABEL_OFFSETS: Record<string, Point> = {
   ilfov: [-36, -16],
 };
 
+const LEADER_LENGTH = 0.55; // share of the label offset covered by the line from the county to its label
+
+/**
+ * For a county whose value is written beside it, the end of the line drawn from the county
+ * to the label; null when the value sits on the county itself.
+ */
+export function calloutLeaderEnd(slug: string, centroid: Point): Point | null {
+  const offset = LABEL_OFFSETS[slug];
+  if (!offset) return null;
+  return [centroid[0] + offset[0] * LEADER_LENGTH, centroid[1] + offset[1] * LEADER_LENGTH];
+}
+
 /** Where to write a county value: at its centroid, lifted above any store point it would cover. */
 export function labelPosition(slug: string, centroid: Point, storePoints: Point[]): Point {
   const offset = LABEL_OFFSETS[slug];

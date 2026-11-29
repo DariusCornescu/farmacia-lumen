@@ -41,8 +41,16 @@
   opacity: 0.28;
 }
 
-.county:focus-visible {
+/*
+ * Shapes and points never get the browser's focus outline: it would be scaled by the zoom
+ * (nine times on București). Keyboard focus is shown with a stroke instead.
+ */
+.county:focus,
+.store:focus {
   outline: none;
+}
+
+.county:focus-visible {
   stroke: var(--color-text);
   stroke-width: 2.5;
 }
@@ -68,6 +76,27 @@
   pointer-events: none;
 }
 
+/* Counties too small to click (București) get their value written beside them, as a clickable callout. */
+.callout {
+  cursor: pointer;
+}
+
+.callout .valueLabel {
+  pointer-events: auto;
+}
+
+.calloutLine {
+  stroke: var(--color-text);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
+.callout:hover .valueLabel {
+  fill: var(--color-accent);
+  text-decoration: underline;
+}
+
 .store {
   cursor: pointer;
   transition: opacity 300ms ease;
@@ -76,10 +105,6 @@
 .store[data-dimmed="true"] {
   opacity: 0.25;
   pointer-events: none;
-}
-
-.store:focus-visible {
-  outline: none;
 }
 
 .hit {

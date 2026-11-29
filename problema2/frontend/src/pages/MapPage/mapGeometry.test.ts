@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  calloutLeaderEnd,
   COUNTY_SHAPES,
   findShape,
   labelPosition,
@@ -72,6 +73,7 @@ describe("spreadPoints", () => {
     const placed = spreadPoints([{ item: "a", point: [100, 100] }, { item: "b", point: [103, 100] }], 9);
     expect(placed.map((p) => p.point)).toEqual([[100, 100], [103, 100]]);
   });
+
 });
 
 describe("labelPosition", () => {
@@ -81,5 +83,20 @@ describe("labelPosition", () => {
 
   it("lifts the label above a store it would cover", () => {
     expect(labelPosition("cluj", [50, 50], [[55, 52]])).toEqual([50, 39]);
+  });
+});
+
+describe("calloutLeaderEnd", () => {
+  it("draws a line from București toward its label written beside it", () => {
+    const end = calloutLeaderEnd("bucuresti", [100, 100]);
+    const [labelX, labelY] = labelPosition("bucuresti", [100, 100], []);
+    expect(end).not.toBeNull();
+    expect(end![0]).toBeGreaterThan(100);
+    expect(end![0]).toBeLessThan(labelX);
+    expect(end![1]).toBeLessThan(labelY);
+  });
+
+  it("draws no line for a county whose label sits on it", () => {
+    expect(calloutLeaderEnd("cluj", [100, 100])).toBeNull();
   });
 });

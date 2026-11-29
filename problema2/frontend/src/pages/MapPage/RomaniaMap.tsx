@@ -5,6 +5,7 @@ import { useElementWidth } from "../../lib/useElementWidth";
 import type { MapCounty, MapStore, Measure } from "../../api/types";
 import { formatMeasure, formatMeasureShort, TARGET_LABEL } from "../../lib/measure";
 import {
+  calloutLeaderEnd,
   COUNTY_SHAPES,
   findShape,
   labelPosition,
@@ -175,10 +176,33 @@ export function RomaniaMap(props: Props) {
               if (!county || county.value === null) return null;
               const inCounty: Point[] = points.filter((p) => p.item.county_slug === shape.slug).map((p) => p.point);
               const [x, y] = labelPosition(shape.slug, shape.centroid, inCounty);
-              return (
-                <text key={shape.slug} x={x} y={y} className={styles.valueLabel} style={{ fontSize: labelSize }}>
+              const label = (
+                <text x={x} y={y} className={styles.valueLabel} style={{ fontSize: labelSize }}>
                   {formatMeasureShort(measure, county.value)}
                 </text>
+              );
+              const leaderEnd = calloutLeaderEnd(shape.slug, shape.centroid);
+              if (!leaderEnd) return <g key={shape.slug}>{label}</g>;
+              // The county is too small to hit, so its label beside it opens it too.
+              // Keyboard users reach the county through its shape, so the callout stays out of the tab order.
+              return (
+                <g
+                  key={shape.slug}
+                  className={styles.callout}
+                  aria-hidden="true"
+                  onClick={() => handleCountyClick(shape.slug)}
+                  onMouseMove={(event) => showCountyTip(county, event.clientX, event.clientY)}
+                  onMouseLeave={() => setCountyHover(null)}
+                >
+                  <line
+                    className={styles.calloutLine}
+                    x1={shape.centroid[0]}
+                    y1={shape.centroid[1]}
+                    x2={leaderEnd[0]}
+                    y2={leaderEnd[1]}
+                  />
+                  {label}
+                </g>
               );
             })}
 
