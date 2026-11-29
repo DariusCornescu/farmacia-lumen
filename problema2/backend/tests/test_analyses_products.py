@@ -27,7 +27,8 @@ def test_products_in_a_band_are_sorted_by_price_and_belong_there(get):
         for band, products in zip(body["bands"], row["bands"], strict=True):
             prices = [p["price"] for p in products]
             assert prices == sorted(prices)
-            assert all(price >= band["low"] and (band["high"] is None or price < band["high"]) for price in prices)
+            high = band["high"] if band["high"] is not None else float("inf")
+            assert all(band["low"] <= price < high for price in prices)
 
 
 def test_prices_are_national_but_profit_follows_the_scope(get):
@@ -40,7 +41,8 @@ def test_prices_are_national_but_profit_follows_the_scope(get):
 def test_profit_matches_the_kpis_and_comes_largest_first(get):
     body = get("/analyses/products", months=18)
     summary = get("/summary", months=18)
-    assert sum(row["profit"] for row in body["profit"]) == pytest.approx(summary["kpis"]["profit"]["value"], abs=1)
+    total = sum(row["profit"] for row in body["profit"])
+    assert total == pytest.approx(summary["kpis"]["profit"]["value"], abs=1)
     profits = [row["profit"] for row in body["profit"]]
     assert profits == sorted(profits, reverse=True)
     dermato = next(row for row in body["profit"] if row["category"]["slug"] == "dermato-cosmetice")
