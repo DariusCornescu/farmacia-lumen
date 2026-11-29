@@ -1,0 +1,33 @@
+.box {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: center;
+  padding: var(--space-7) var(--space-5);
+  text-align: center;
+  background: var(--color-surface);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.title {
+  font-weight: 600;
+}
+
+.text {
+  max-width: 48ch;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.box a,
+.box button {
+  margin-top: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-accent);
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+}

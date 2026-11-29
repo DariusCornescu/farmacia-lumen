@@ -62,3 +62,12 @@ problema*/data/
 
 # Claude Code worktrees
 .claude/worktrees/
+
+# Python tooling
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+
+# TypeScript incremental build state
+*.tsbuildinfo

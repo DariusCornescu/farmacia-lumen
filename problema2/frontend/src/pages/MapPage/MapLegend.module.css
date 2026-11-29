@@ -1,0 +1,103 @@
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4) var(--space-6);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.scaleBlock {
+  display: grid;
+  gap: var(--space-1);
+  flex: 1 1 min(100%, 420px);
+  min-width: 0;
+  max-width: 580px;
+}
+
+.title {
+  margin-bottom: var(--space-1);
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.direction {
+  font-weight: 400;
+  color: var(--color-text-muted);
+}
+
+/* The steps touch each other so the scale reads as one strip, lighter to stronger. */
+.scale {
+  display: flex;
+  gap: 2px;
+}
+
+.band {
+  flex: 1;
+  height: 0.7rem;
+  border-radius: 2px;
+}
+
+.band:first-child {
+  border-radius: 6px 2px 2px 6px;
+}
+
+.band:last-child {
+  border-radius: 2px 6px 6px 2px;
+}
+
+/* Boundary values spread along the strip like ticks on a ruler. */
+.ticks {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--font-size-xs);
+  white-space: nowrap;
+}
+
+/* For target there is one label per color, centered under it. */
+.ticks[data-centered="true"] li {
+  flex: 1;
+  text-align: center;
+}
+
+.keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.keys li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  white-space: nowrap;
+}
+
+.swatch {
+  width: 1.1rem;
+  height: 0.7rem;
+  border-radius: 3px;
+  background: var(--map-empty);
+  border: 1px solid var(--color-border);
+}
+
+.point {
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 50%;
+  background: var(--color-text);
+}
+
+.point[data-closed="true"] {
+  background: var(--color-surface);
+  border: 1.5px dotted var(--color-text);
+}

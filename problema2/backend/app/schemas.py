@@ -1,0 +1,341 @@
+"""Response models. Every number the dashboard shows is computed here on the server."""
+
+from typing import Literal
+
+from pydantic import BaseModel
+
+Measure = Literal["revenue", "profit", "target"]
+Metric = Literal["revenue", "units"]
+TargetStatus = Literal["met", "near", "below", "no_data"]
+StoreStatus = Literal["open", "new", "closed"]
+Level = Literal["country", "county", "store"]
+
+
+# ---------- shared ----------
+
+
+class PeriodInfo(BaseModel):
+    length: int
+    months: list[str]
+    comparison_months: list[str] | None
+
+
+class NamedRef(BaseModel):
+    slug: str
+    name: str
+
+
+class ScopeInfo(BaseModel):
+    level: Level
+    county: NamedRef | None
+    store: NamedRef | None
+
+
+class ComparisonInfo(BaseModel):
+    """How the change versus last year was computed."""
+
+    available: bool
+    # 'full_range': the 18-month period has no earlier year; 'no_history': no store was open in both years.
+    reason: Literal["ok", "full_range", "no_history"]
+    comparable_stores: int
+    total_stores: int
+
+
+class MetricKpi(BaseModel):
+    value: float
+    delta_pct: float | None
+
+
+class ProfitKpi(BaseModel):
+    value: float
+    margin_pct: float | None
+    delta_pct: float | None
+
+
+class TargetKpi(BaseModel):
+    attainment_pct: float | None
+    status: TargetStatus
+    revenue: float
+    target: float
+
+
+class Kpis(BaseModel):
+    revenue: MetricKpi
+    profit: ProfitKpi
+    target: TargetKpi
+    receipts: MetricKpi
+    comparison: ComparisonInfo
+
+
+# ---------- meta ----------
+
+
+class CountyMeta(BaseModel):
+    slug: str
+    name: str
+    store_count: int
+
+
+class StoreMeta(BaseModel):
+    slug: str
+    name: str
+    city: str
+    county_slug: str
+    status: StoreStatus
+
+
+class Meta(BaseModel):
+    data_start: str
+    data_end: str
+    months: list[str]
+    periods: list[PeriodInfo]
+    default_period: int
+    counties: list[CountyMeta]
+    stores: list[StoreMeta]
+    categories: list[NamedRef]
+
+
+# ---------- map ----------
+
+
+class MapCounty(BaseModel):
+    slug: str
+    name: str
+    store_count: int
+    value: float | None
+    # 1 (lowest) to 5 (highest) for revenue and profit; None for the target measure or without data.
+    bucket: int | None
+    target_status: TargetStatus | None
+
+
+class LegendStep(BaseModel):
+    bucket: int
+    min: float
+    max: float
+
+
+class MapStore(BaseModel):
+    slug: str
+    name: str
+    city: str
+    county_slug: str
+    lat: float | None
+    lon: float | None
+    status: StoreStatus
+    closed_on: str | None
+    revenue: float
+    target_pct: float | None
+    target_status: TargetStatus
+    # Revenue for each of the 18 months; None for months the store was not open.
+    sparkline: list[float | None]
+
+
+class MapResponse(BaseModel):
+    period: PeriodInfo
+    measure: Measure
+    counties: list[MapCounty]
+    legend: list[LegendStep]
+    stores: list[MapStore]
+    sparkline_months: list[str]
+
+
+# ---------- summary ----------
+
+
+class CountyRank(BaseModel):
+    slug: str
+    name: str
+    value: float | None
+    # Bar length relative to the largest value in the list, 0-100.
+    bar_pct: float
+    target_status: TargetStatus
+
+
+class StoreRow(BaseModel):
+    slug: str
+    name: str
+    status: StoreStatus
+    revenue: float
+    target_pct: float | None
+    target_status: TargetStatus
+    sparkline: list[float | None]
+
+
+class StoreLabel(BaseModel):
+    kind: Literal["open_since", "opened_recently", "closed"]
+    date: str
+
+
+class StoreProfile(BaseModel):
+    name: str
+    city: str
+    county: NamedRef
+    address: str | None
+    label: StoreLabel
+    sqm: int | None
+    staff: int | None
+    card_receipt_share_pct: float | None
+
+
+class SummaryResponse(BaseModel):
+    scope: ScopeInfo
+    period: PeriodInfo
+    measure: Measure
+    kpis: Kpis
+    counties: list[CountyRank] | None  # country level
+    card_members: int | None  # county level
+    stores: list[StoreRow] | None  # county level
+    store: StoreProfile | None  # store level
+    sparkline_months: list[str]
+
+
+# ---------- charts ----------
+
+
+class MonthValue(BaseModel):
+    month: str
+    value: float | None
+
+
+class RevenueMonth(BaseModel):
+    month: str
+    revenue: float
+    target: float | None
+
+
+class CategoryShare(BaseModel):
+    slug: str
+    name: str
+    revenue: float
+    units: int
+    share_pct: float | None
+
+
+class AttainmentRow(BaseModel):
+    key: str  # store slug or month
+    label: str
+    attainment_pct: float | None
+    status: TargetStatus
+    revenue: float
+    target: float
+
+
+class AttainmentResponse(BaseModel):
+    mode: Literal["by_store", "by_month"]
+    rows: list[AttainmentRow]
+
+
+class ProductRow(BaseModel):
+    id: int
+    name: str
+    category: str
+    revenue: float
+    units: int
+
+
+class ChartSeries(BaseModel):
+    scope: ScopeInfo
+    period: PeriodInfo
+    category: NamedRef | None
+    points: list[MonthValue]
+
+
+class RevenueSeries(BaseModel):
+    scope: ScopeInfo
+    period: PeriodInfo
+    category: NamedRef | None
+    points: list[RevenueMonth]
+
+
+class CategoryBreakdown(BaseModel):
+    scope: ScopeInfo
+    period: PeriodInfo
+    category: NamedRef | None
+    metric: Metric
+    # Main categories, or the subcategories of `category` when one is selected.
+    level: Literal["category", "subcategory"]
+    rows: list[CategoryShare]
+
+
+class TopProducts(BaseModel):
+    scope: ScopeInfo
+    period: PeriodInfo
+    category: NamedRef | None
+    metric: Metric
+    rows: list[ProductRow]
+
+
+class AttainmentChart(AttainmentResponse):
+    scope: ScopeInfo
+    period: PeriodInfo
+
+
+# ---------- customers ----------
+
+
+class CustomerSummary(BaseModel):
+    county: NamedRef | None
+    period: PeriodInfo
+    members: int
+    never_bought: int
+    card_receipt_share_pct: float | None
+    unknown_age: int
+
+
+class AgeGroupRow(BaseModel):
+    label: str
+    members: int
+    pct_of_known: float | None
+    pct_of_all: float | None
+
+
+class AgeGroups(BaseModel):
+    county: NamedRef | None
+    members: int
+    known: int
+    groups: list[AgeGroupRow]
+    unknown: AgeGroupRow
+
+
+class AgeMixRow(BaseModel):
+    group: str
+    revenue: float
+    # Share of the group's spend per category, in the order of `categories`.
+    shares: list[float | None]
+
+
+class AgeMixInsight(BaseModel):
+    """The category whose share differs most between age groups."""
+
+    category: NamedRef
+    highest_group: str
+    highest_pct: float
+    lowest_group: str
+    lowest_pct: float
+    spread_pp: float
+
+
+class AgeCategoryMix(BaseModel):
+    county: NamedRef | None
+    period: PeriodInfo
+    categories: list[NamedRef]
+    rows: list[AgeMixRow]
+    insight: AgeMixInsight | None
+
+
+class CountyAgeRow(BaseModel):
+    slug: str
+    name: str
+    members: int
+    unknown: int
+    # Share of members with a known age per group, in the order of `groups`.
+    shares: list[float | None]
+    # Percentage points above (+) or below (-) the network share, per group.
+    diff_pp: list[float | None]
+
+
+class AgeByCounty(BaseModel):
+    groups: list[str]
+    # Share of all members with a known age per group, the reference for `diff_pp`.
+    network_shares: list[float | None]
+    rows: list[CountyAgeRow]
