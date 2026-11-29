@@ -119,12 +119,27 @@ def most_divisive_category(categories: list[NamedRef], rows: list[AgeMixRow]) ->
     return best
 
 
+def known_age_shares(grouped: dict[str | None, int]) -> list[float | None]:
+    """Unrounded share of members with a known age in each age group, in percent."""
+    known = sum(grouped.values()) - grouped.get(None, 0)
+    return [100 * grouped.get(label, 0) / known if known else None for label in AGE_GROUP_LABELS]
+
+
+def points_above(share: float | None, reference: float | None) -> float | None:
+    """Difference in percentage points, rounded like every other percentage."""
+    if share is None or reference is None:
+        return None
+    return round(share - reference, 1)
+
+
 def age_by_county(conn: sqlite3.Connection, stores: tuple[Store, ...]) -> AgeByCounty:
-    """Share of each county's members (with a known age) in every age group."""
+    """Share of each county's members (with a known age) in every age group, and its gap to the network."""
     county_names = sorted({store.county for store in stores})
+    all_rows = customers_repo.birth_year_counts(conn)
     by_county: dict[str, list[customers_repo.BirthYearCount]] = defaultdict(list)
-    for row in customers_repo.birth_year_counts(conn):
+    for row in all_rows:
         by_county[row.county].append(row)
+    network = known_age_shares(members_by_group(all_rows))
 
     rows = []
     for name in county_names:
@@ -132,7 +147,12 @@ def age_by_county(conn: sqlite3.Connection, stores: tuple[Store, ...]) -> AgeByC
         members = sum(grouped.values())
         unknown = grouped.get(None, 0)
         shares = [pct(grouped.get(label, 0), members - unknown) for label in AGE_GROUP_LABELS]
+        county_shares = known_age_shares(grouped)
+        diffs = [points_above(share, ref) for share, ref in zip(county_shares, network, strict=True)]
         rows.append(
-            CountyAgeRow(slug=slugify(name), name=name, members=members, unknown=unknown, shares=shares)
+            CountyAgeRow(
+                slug=slugify(name), name=name, members=members, unknown=unknown, shares=shares, diff_pp=diffs
+            )
         )
-    return AgeByCounty(groups=list(AGE_GROUP_LABELS), rows=rows)
+    network_shares = [None if share is None else round(share, 1) for share in network]
+    return AgeByCounty(groups=list(AGE_GROUP_LABELS), network_shares=network_shares, rows=rows)

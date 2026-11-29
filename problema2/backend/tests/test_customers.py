@@ -65,3 +65,16 @@ def test_age_by_county_covers_every_county(get):
 
 def test_unknown_county_is_rejected(client):
     assert client.get("/api/customers/summary", params={"county": "atlantida"}).status_code == 404
+
+
+def test_age_by_county_compares_every_county_with_the_network(get):
+    body = get("/customers/age-by-county")
+    network = get("/customers/age-groups")
+    assert body["network_shares"] == [group["pct_of_known"] for group in network["groups"]]
+    for row in body["rows"]:
+        assert len(row["diff_pp"]) == len(body["groups"])
+        # The county shares are rounded, so the gap matches them to within rounding.
+        for share, diff, reference in zip(row["shares"], row["diff_pp"], body["network_shares"], strict=True):
+            assert diff == pytest.approx(share - reference, abs=0.11)
+        # Shares above and below the network balance out across the age groups.
+        assert sum(row["diff_pp"]) == pytest.approx(0, abs=0.4)

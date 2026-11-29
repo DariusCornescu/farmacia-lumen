@@ -330,8 +330,12 @@ class CountyAgeRow(BaseModel):
     unknown: int
     # Share of members with a known age per group, in the order of `groups`.
     shares: list[float | None]
+    # Percentage points above (+) or below (-) the network share, per group.
+    diff_pp: list[float | None]
 
 
 class AgeByCounty(BaseModel):
     groups: list[str]
+    # Share of all members with a known age per group, the reference for `diff_pp`.
+    network_shares: list[float | None]
     rows: list[CountyAgeRow]
