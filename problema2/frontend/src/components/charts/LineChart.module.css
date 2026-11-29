@@ -1,0 +1,18 @@
+.line {
+  fill: none;
+  stroke: var(--color-accent);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.point {
+  fill: var(--color-surface);
+  stroke: var(--color-accent);
+  stroke-width: 2.5;
+}
+
+/* The axis does not start at zero; the chart says so where the reader looks for it. */
+.axisStart {
+  fill: var(--color-text-muted);
+}

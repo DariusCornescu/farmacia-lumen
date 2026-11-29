@@ -2,6 +2,7 @@ import { useChart } from "../../api/hooks";
 import type { ChartSeries, RevenueSeries } from "../../api/types";
 import { BarChart, type Bar } from "../../components/charts/BarChart";
 import { ChartCard } from "../../components/charts/ChartCard";
+import { LineChart } from "../../components/charts/LineChart";
 import { formatFixed, formatScaled, monthTicks, pickScale, unitLabel } from "../../lib/chartFormat";
 import { formatInt, formatLei, formatMonth, formatPct } from "../../lib/format";
 import type { ChartFilters } from "./chartFilters";
@@ -49,6 +50,11 @@ type SeriesKind = "margin" | "receipts" | "basket" | "units";
 interface SeriesSpec {
   chart: string;
   title: string;
+  /**
+   * Bars where the size of the value matters (receipts, units); a line where only the change does
+   * (margin, average receipt): those move a few percent, which bars from zero would hide.
+   */
+  shape: "bars" | "line";
   /** Builds the subtitle and the on-bar and hover formats from the loaded values. */
   describe: (max: number, count: number) => { subtitle: string; onBar: (v: number) => string; full: (v: number) => string };
 }
@@ -57,6 +63,7 @@ const SERIES: Record<SeriesKind, SeriesSpec> = {
   margin: {
     chart: "margin-monthly",
     title: "Marjă pe lună",
+    shape: "line",
     describe: () => ({
       subtitle: "% din venit rămas ca profit",
       onBar: (v) => formatFixed(v, 1),
@@ -66,6 +73,7 @@ const SERIES: Record<SeriesKind, SeriesSpec> = {
   receipts: {
     chart: "receipts-monthly",
     title: "Bonuri pe lună",
+    shape: "bars",
     describe: (max, count) => {
       const scale = pickScale(max, count);
       return {
@@ -78,6 +86,7 @@ const SERIES: Record<SeriesKind, SeriesSpec> = {
   basket: {
     chart: "basket-monthly",
     title: "Bon mediu",
+    shape: "line",
     describe: (_max, count) => ({
       subtitle: "lei pe bon, în medie",
       onBar: (v) => formatFixed(v, count > 8 ? 1 : 2),
@@ -87,6 +96,7 @@ const SERIES: Record<SeriesKind, SeriesSpec> = {
   units: {
     chart: "units-monthly",
     title: "Cantități vândute pe lună",
+    shape: "bars",
     describe: (max, count) => {
       const scale = pickScale(max, count);
       return {
@@ -121,7 +131,13 @@ export function MonthlyChart({ kind, filters }: { kind: SeriesKind; filters: Cha
       query={query}
       isEmpty={(data) => data.points.every((p) => !p.value)}
     >
-      {(_data, size) => <BarChart bars={bars} format={formats.onBar} label={spec.title} size={size} />}
+      {(_data, size) =>
+        spec.shape === "line" ? (
+          <LineChart points={bars} format={formats.onBar} label={spec.title} size={size} />
+        ) : (
+          <BarChart bars={bars} format={formats.onBar} label={spec.title} size={size} />
+        )
+      }
     </ChartCard>
   );
 }
