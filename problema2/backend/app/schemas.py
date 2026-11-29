@@ -485,3 +485,44 @@ class ProductsAnalysis(BaseModel):
     profit: list[CategoryProfit]
     months: list[str]
     margin: list[CategoryMarginSeries]
+
+
+# --- Analyses: basket ---
+
+
+class ReceiptSizesInfo(BaseModel):
+    # Receipts with at least one sale line; receipts holding only returns are left out.
+    receipts: int
+    single: int
+    single_pct: float | None
+    avg_value: float
+    avg_single: float
+    avg_multi: float
+
+
+class SubcategoryAloneRow(BaseModel):
+    subcategory: str
+    receipts: int
+    single_receipts: int
+    # Share of the receipts holding the subcategory where it is the only line.
+    alone_pct: float | None
+
+
+class ProductPairRow(BaseModel):
+    a: str
+    b: str
+    together: int
+    expected: float
+    lift: float
+
+
+class BasketAnalysis(BaseModel):
+    scope: ScopeInfo
+    period: PeriodInfo
+    receipts: ReceiptSizesInfo
+    subcategories: list[SubcategoryAloneRow]
+    # Pairs are always counted on the whole network.
+    pairs_scope: Literal["country"]
+    pair_baskets: int
+    pair_min_together: int
+    pairs: list[ProductPairRow]

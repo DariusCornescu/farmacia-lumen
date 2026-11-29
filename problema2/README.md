@@ -110,5 +110,6 @@ All endpoints are `GET` under `/api` and accept `months` (3, 6, 18), `county` an
 | `/analyses/stock/products?status=&page=` | every product in stock, most urgent first, 25 per page |
 | `/analyses/stores` | monthly revenue per m² and per employee, network ranks and medians |
 | `/analyses/products` | products per price band and category, profit and monthly margin per category |
+| `/analyses/basket` | single-item receipts per subcategory; product pairs bought together (whole network) |
 
 Chart endpoints also accept a main `category` slug.

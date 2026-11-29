@@ -67,6 +67,55 @@ AGGREGATES = {
         JOIN v_product_category pc ON pc.product_id = v.id_produs
         GROUP BY 1, 2, 3, 4
     """,
+    # Receipt sizes count sale lines only (positive quantity); receipts holding only returns are left out.
+    "agg_basket_receipts": """
+        CREATE TABLE agg_basket_receipts AS
+        SELECT b.id_magazin AS store_id, substr(b.cand, 1, 7) AS month,
+               COUNT(*) AS receipts, SUM(r.lines = 1) AS single,
+               SUM(r.value) AS value, SUM(CASE WHEN r.lines = 1 THEN r.value ELSE 0 END) AS single_value
+        FROM (SELECT id_bon, COUNT(*) AS lines, SUM(valoare_fara_tva) AS value
+              FROM vanzari WHERE cantitate > 0 GROUP BY id_bon) r
+        JOIN bonuri b ON b.id = r.id_bon
+        GROUP BY 1, 2
+    """,
+    "agg_basket_subcategory": """
+        CREATE TABLE agg_basket_subcategory AS
+        WITH lines AS (SELECT v.id_bon, pc.subcategory FROM vanzari v
+                       JOIN v_product_category pc ON pc.product_id = v.id_produs WHERE v.cantitate > 0),
+             sizes AS (SELECT id_bon, COUNT(*) AS lines FROM lines GROUP BY id_bon)
+        SELECT b.id_magazin AS store_id, substr(b.cand, 1, 7) AS month, l.subcategory,
+               COUNT(DISTINCT l.id_bon) AS receipts,
+               COUNT(DISTINCT CASE WHEN s.lines = 1 THEN l.id_bon END) AS single_receipts
+        FROM lines l JOIN sizes s ON s.id_bon = l.id_bon JOIN bonuri b ON b.id = l.id_bon
+        GROUP BY 1, 2, 3
+    """,
+    # Pairs are counted on the whole network, per month, over receipts with two or more different products.
+    "agg_basket_months": """
+        CREATE TABLE agg_basket_months AS
+        WITH items AS (SELECT DISTINCT id_bon, id_produs FROM vanzari WHERE cantitate > 0),
+             multi AS (SELECT id_bon FROM items GROUP BY id_bon HAVING COUNT(*) >= 2),
+             basket AS (SELECT i.id_bon, i.id_produs, substr(b.cand, 1, 7) AS month
+                        FROM items i JOIN multi m ON m.id_bon = i.id_bon JOIN bonuri b ON b.id = i.id_bon)
+        SELECT month, COUNT(DISTINCT id_bon) AS baskets FROM basket GROUP BY 1
+    """,
+    "agg_basket_products": """
+        CREATE TABLE agg_basket_products AS
+        WITH items AS (SELECT DISTINCT id_bon, id_produs FROM vanzari WHERE cantitate > 0),
+             multi AS (SELECT id_bon FROM items GROUP BY id_bon HAVING COUNT(*) >= 2),
+             basket AS (SELECT i.id_bon, i.id_produs, substr(b.cand, 1, 7) AS month
+                        FROM items i JOIN multi m ON m.id_bon = i.id_bon JOIN bonuri b ON b.id = i.id_bon)
+        SELECT month, id_produs AS product_id, COUNT(*) AS baskets FROM basket GROUP BY 1, 2
+    """,
+    "agg_basket_pairs": """
+        CREATE TABLE agg_basket_pairs AS
+        WITH items AS (SELECT DISTINCT id_bon, id_produs FROM vanzari WHERE cantitate > 0),
+             multi AS (SELECT id_bon FROM items GROUP BY id_bon HAVING COUNT(*) >= 2),
+             basket AS (SELECT i.id_bon, i.id_produs, substr(b.cand, 1, 7) AS month
+                        FROM items i JOIN multi m ON m.id_bon = i.id_bon JOIN bonuri b ON b.id = i.id_bon)
+        SELECT a.month, a.id_produs AS product_a, b.id_produs AS product_b, COUNT(*) AS together
+        FROM basket a JOIN basket b ON a.id_bon = b.id_bon AND a.id_produs < b.id_produs
+        GROUP BY 1, 2, 3
+    """,
 }
 
 AGGREGATE_INDEXES = (
