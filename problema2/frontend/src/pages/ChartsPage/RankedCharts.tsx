@@ -84,6 +84,11 @@ export function TopProductsChart({ filters }: { filters: ChartFilters }) {
 
 const ATTAINMENT_AXIS_MIN = 110;
 
+/** Stores from the lowest attainment up, so the one that needs attention is the first row. No data goes last. */
+export function weakestFirst<T extends { attainment_pct: number | null }>(rows: T[]): T[] {
+  return [...rows].sort((a, b) => (a.attainment_pct ?? Infinity) - (b.attainment_pct ?? Infinity));
+}
+
 /** Target attainment per store; for a single store it becomes attainment per month. */
 export function AttainmentChart({ filters }: { filters: ChartFilters }) {
   // Targets are not split by category, so this chart ignores the category filter.
@@ -114,7 +119,7 @@ export function AttainmentChart({ filters }: { filters: ChartFilters }) {
       );
     }
     const axisMax = Math.max(ATTAINMENT_AXIS_MIN, ...loaded.rows.map((row) => row.attainment_pct ?? 0));
-    const rows: BarListRow[] = loaded.rows.map((row) => ({
+    const rows: BarListRow[] = weakestFirst(loaded.rows).map((row) => ({
       key: row.key,
       label: row.label,
       valueText: formatPct(row.attainment_pct),
@@ -127,7 +132,7 @@ export function AttainmentChart({ filters }: { filters: ChartFilters }) {
   return (
     <ChartCard
       title={byMonth ? "Realizarea targetului pe lună" : "Realizarea targetului pe farmacie"}
-      subtitle={`% din target${byMonth ? "" : ", de la cea mai bună la cea mai slabă"}${categoryNote}`}
+      subtitle={`% din target${byMonth ? "" : ", de la cea mai slabă la cea mai bună"}${categoryNote}`}
       query={query}
       isEmpty={(loaded) => loaded.rows.length === 0}
     >
