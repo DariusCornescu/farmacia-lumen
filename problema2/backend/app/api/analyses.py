@@ -4,10 +4,11 @@ from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Query
 
-from app.api.deps import CategoryDep, Connection, PeriodDep, ScopeDep
+from app.api.deps import CategoryDep, Connection, PeriodDep, ScopeDep, StoresDep
 from app.domain.stock import STATUSES
-from app.schemas import StockProducts, StockStores
+from app.schemas import StockProducts, StockStores, StoreProductivity
 from app.services.analyses import stock as stock_service
+from app.services.analyses import stores as stores_service
 
 router = APIRouter(prefix="/analyses", tags=["analyses"])
 
@@ -40,3 +41,8 @@ def stock_products(
     ] = 1,
 ) -> StockProducts:
     return stock_service.stock_products(conn, scope, period, category, parse_statuses(status), page)
+
+
+@router.get("/stores")
+def stores(conn: Connection, scope: ScopeDep, period: PeriodDep, network: StoresDep) -> StoreProductivity:
+    return stores_service.store_productivity(conn, scope, network, period)

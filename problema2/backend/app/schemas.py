@@ -404,3 +404,31 @@ class StockProducts(BaseModel):
     page_size: int
     total_rows: int
     rows: list[StockProductRow]
+
+
+# --- Analyses: stores ---
+
+
+class StoreProductivityRow(BaseModel):
+    store: NamedRef
+    store_status: StoreStatus
+    sqm: int | None
+    staff: int | None
+    # Months the store was open in the period (calendar days / 30.4375); 0 when closed all period.
+    active_months: float
+    revenue: float
+    revenue_per_month: float | None
+    per_sqm: float | None
+    per_staff: float | None
+    # Place among the network stores open in the period, 1 = highest.
+    rank_sqm: int | None
+    rank_staff: int | None
+
+
+class StoreProductivity(BaseModel):
+    scope: ScopeInfo
+    period: PeriodInfo
+    network_median_per_sqm: float | None
+    network_median_per_staff: float | None
+    ranked_stores: int
+    rows: list[StoreProductivityRow]
