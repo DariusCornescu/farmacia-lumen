@@ -67,6 +67,14 @@ AGGREGATES = {
         JOIN v_product_category pc ON pc.product_id = v.id_produs
         GROUP BY 1, 2, 3, 4
     """,
+    "agg_sales_daily": """
+        CREATE TABLE agg_sales_daily AS
+        SELECT b.id_magazin AS store_id, date(b.cand) AS day, pc.category_id,
+               SUM(v.valoare_fara_tva) AS revenue
+        FROM vanzari v JOIN bonuri b ON b.id = v.id_bon
+        JOIN v_product_category pc ON pc.product_id = v.id_produs
+        GROUP BY 1, 2, 3
+    """,
     # Receipt sizes count sale lines only (positive quantity); receipts holding only returns are left out.
     "agg_basket_receipts": """
         CREATE TABLE agg_basket_receipts AS
@@ -122,6 +130,7 @@ AGGREGATE_INDEXES = (
     "CREATE INDEX IF NOT EXISTS ix_agg_sales_store_month ON agg_sales(store_id, month)",
     "CREATE INDEX IF NOT EXISTS ix_agg_sales_product ON agg_sales(product_id)",
     "CREATE INDEX IF NOT EXISTS ix_agg_stock_month_store ON agg_stock_month(store_id, month)",
+    "CREATE INDEX IF NOT EXISTS ix_agg_sales_daily_store ON agg_sales_daily(store_id)",
 )
 
 

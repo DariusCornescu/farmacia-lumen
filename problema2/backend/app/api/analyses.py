@@ -6,9 +6,17 @@ from fastapi import APIRouter, HTTPException, Query
 
 from app.api.deps import CategoryDep, Connection, PeriodDep, ScopeDep, StoresDep
 from app.domain.stock import STATUSES
-from app.schemas import BasketAnalysis, ProductsAnalysis, StockProducts, StockStores, StoreProductivity
+from app.schemas import (
+    BasketAnalysis,
+    ProductsAnalysis,
+    SeasonAnalysis,
+    StockProducts,
+    StockStores,
+    StoreProductivity,
+)
 from app.services.analyses import basket as basket_service
 from app.services.analyses import products as products_service
+from app.services.analyses import season as season_service
 from app.services.analyses import stock as stock_service
 from app.services.analyses import stores as stores_service
 
@@ -58,3 +66,8 @@ def products(conn: Connection, scope: ScopeDep, period: PeriodDep) -> ProductsAn
 @router.get("/basket")
 def basket(conn: Connection, scope: ScopeDep, period: PeriodDep) -> BasketAnalysis:
     return basket_service.basket_analysis(conn, scope, period)
+
+
+@router.get("/season")
+def season(conn: Connection, scope: ScopeDep, period: PeriodDep) -> SeasonAnalysis:
+    return season_service.season_analysis(conn, scope, period)

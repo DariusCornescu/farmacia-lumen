@@ -111,5 +111,6 @@ All endpoints are `GET` under `/api` and accept `months` (3, 6, 18), `county` an
 | `/analyses/stores` | monthly revenue per m² and per employee, network ranks and medians |
 | `/analyses/products` | products per price band and category, profit and monthly margin per category |
 | `/analyses/basket` | single-item receipts per subcategory; product pairs bought together (whole network) |
+| `/analyses/season` | revenue per category per month; sales around holidays and school start against ordinary weeks |
 
 Chart endpoints also accept a main `category` slug.

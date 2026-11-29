@@ -526,3 +526,41 @@ class BasketAnalysis(BaseModel):
     pair_baskets: int
     pair_min_together: int
     pairs: list[ProductPairRow]
+
+
+# --- Analyses: season ---
+
+
+class EventUplift(BaseModel):
+    name: str
+    date: str
+    kind: str
+    # Ordinary days the event is compared with.
+    baseline_days: int
+    # Campaigns running during the four weeks around the event.
+    offers: list[str]
+    # Sales against ordinary days, in percent, in the order of `columns`.
+    before: list[float | None]
+    after: list[float | None]
+
+
+class CategoryRevenueSeries(BaseModel):
+    category: NamedRef
+    values: list[float | None]
+
+
+class SeasonMarker(BaseModel):
+    month: str
+    name: str
+
+
+class SeasonAnalysis(BaseModel):
+    scope: ScopeInfo
+    period: PeriodInfo
+    window_days: int
+    # 'total' first, then the main categories by name.
+    columns: list[str]
+    events: list[EventUplift]
+    months: list[str]
+    revenue: list[CategoryRevenueSeries]
+    markers: list[SeasonMarker]
