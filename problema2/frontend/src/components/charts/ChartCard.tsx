@@ -45,9 +45,6 @@ export function ChartCard<T>({ title, subtitle, query, isEmpty, controls, childr
         aria-label={`Mărește graficul: ${title}`}
       >
         {children(data, "card")}
-        <span className={styles.enlargeHint} aria-hidden="true">
-          ⤢ Mărește
-        </span>
       </button>
     );
   }
@@ -59,7 +56,14 @@ export function ChartCard<T>({ title, subtitle, query, isEmpty, controls, childr
           <h2 className={styles.title}>{title}</h2>
           <p className={styles.subtitle}>{subtitle}</p>
         </div>
-        {controls}
+        <div className={styles.actions}>
+          {controls}
+          {data !== undefined && !query.isError && !isEmpty(data) && (
+            <button type="button" className={styles.enlarge} onClick={() => setEnlarged(true)} aria-hidden="true" tabIndex={-1}>
+              <span aria-hidden="true">⤢</span> Mărește
+            </button>
+          )}
+        </div>
       </header>
       {body}
       {enlarged && data !== undefined && (

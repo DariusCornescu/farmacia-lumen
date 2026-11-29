@@ -13,7 +13,8 @@ describe("BarChart", () => {
   it("draws one bar per value and writes the value on each", () => {
     const { container } = render(<BarChart bars={bars} format={(v) => `${v} lei`} label="Venit pe lună" />);
     expect(screen.getByRole("img", { name: "Venit pe lună" })).toBeInTheDocument();
-    expect(container.querySelectorAll("rect")).toHaveLength(2);
+    // Bars carry a tone; the transparent hover areas do not.
+    expect(container.querySelectorAll("rect[data-tone]")).toHaveLength(2);
     expect(screen.getByText("100 lei")).toBeInTheDocument();
     expect(screen.getByText("80 lei")).toBeInTheDocument();
   });

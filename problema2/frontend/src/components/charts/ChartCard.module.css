@@ -40,22 +40,33 @@
   cursor: zoom-in;
 }
 
-.enlargeHint {
-  position: absolute;
-  top: 0;
-  right: 0;
-  padding: 0.1rem var(--space-2);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface-muted);
-  color: var(--color-text-muted);
-  font-size: var(--font-size-xs);
-  opacity: 0;
-  transition: opacity var(--transition-fast);
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
 }
 
-.chartButton:hover .enlargeHint,
-.chartButton:focus-visible .enlargeHint {
-  opacity: 1;
+/* Always visible, so it is clear the chart can be opened larger (also on touch screens). */
+.enlarge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  font-weight: 500;
+  cursor: pointer;
+  transition: color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.enlarge:hover,
+.card:has(.chartButton:hover) .enlarge {
+  color: var(--color-accent);
+  border-color: var(--color-accent);
 }
 
 .state {

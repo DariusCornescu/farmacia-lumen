@@ -1,7 +1,41 @@
+.wrapper {
+  position: relative;
+  display: block;
+}
+
 .chart {
   display: block;
   width: 100%;
   height: auto;
+}
+
+.hit {
+  fill: transparent;
+}
+
+/* Hovering a month keeps it at full strength and steps the others back. */
+.column {
+  transition: opacity var(--transition-fast);
+}
+
+.column[data-faded="true"] {
+  opacity: 0.45;
+}
+
+/* The full figure for the hovered bar, in words, just under the chart. */
+.readout {
+  position: absolute;
+  top: 100%;
+  transform: translate(-50%, 2px);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--color-text);
+  color: var(--color-surface);
+  font-size: var(--font-size-xs);
+  font-weight: 500;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 1;
 }
 
 .baseline {
