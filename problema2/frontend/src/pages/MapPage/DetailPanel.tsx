@@ -7,7 +7,7 @@ import { KpiRow } from "../../components/KpiRow";
 import { Sparkline } from "../../components/Sparkline";
 import { formatDate, formatInt, formatLei, formatPct } from "../../lib/format";
 import { formatMeasure, measureLabel, TARGET_LABEL } from "../../lib/measure";
-import { pagePath } from "../../lib/routes";
+import { pagePath, periodSearch } from "../../lib/routes";
 import type { ResolvedScope } from "../../state/useScope";
 import styles from "./DetailPanel.module.css";
 
@@ -60,7 +60,12 @@ function CountryBlock({ counties, measure, search, onHighlight }: CountryProps) 
               onBlur={() => onHighlight(null)}
             >
               <span className={styles.rankName}>{county.name}</span>
-              <span className={styles.rankValue}>{formatMeasure(measure, county.value)}</span>
+              <span className={styles.rankValue}>
+                {formatMeasure(measure, county.value)}
+                <span className={styles.chevron} aria-hidden="true">
+                  ›
+                </span>
+              </span>
               <span className={styles.barTrack} aria-hidden="true">
                 <span className={styles.bar} data-tone={barTone(measure, county)} style={{ width: `${county.bar_pct}%` }} />
               </span>
@@ -99,6 +104,9 @@ function CountyBlock({ members, stores, search }: { members: number | null; stor
                   <span>{formatLei(store.revenue)}</span>
                   <span className={styles.target} data-tone={store.target_status}>
                     {store.target_pct === null ? TARGET_LABEL.no_data : `${formatPct(store.target_pct)} din target`}
+                    <span className={styles.chevron} aria-hidden="true">
+                      ›
+                    </span>
                   </span>
                 </span>
               </Link>
@@ -158,6 +166,9 @@ export function DetailPanel({ resolved, summary, measure, search, onHighlightCou
         <CountryBlock counties={summary.counties} measure={measure} search={search} onHighlight={onHighlightCounty} />
       )}
       {summary.stores && <CountyBlock members={summary.card_members} stores={summary.stores} search={search} />}
+      <Link to={{ pathname: pagePath("grafice", resolved.scope), search: periodSearch(search) }} className={styles.crossLink}>
+        Vezi graficele pentru {resolved.store?.name ?? resolved.county?.name ?? "toată țara"} →
+      </Link>
     </aside>
   );
 }

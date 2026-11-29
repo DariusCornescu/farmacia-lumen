@@ -215,3 +215,35 @@
   margin: 0;
   font-weight: 600;
 }
+
+/* A small arrow marks every row that leads somewhere. */
+.chevron {
+  margin-left: var(--space-2);
+  color: var(--color-text-muted);
+  transition: transform var(--transition-fast), color var(--transition-fast);
+  display: inline-block;
+}
+
+.rankRow:hover .chevron,
+.rankRow:focus-visible .chevron,
+.storeRow:hover .chevron,
+.storeRow:focus-visible .chevron {
+  color: var(--color-accent);
+  transform: translateX(2px);
+}
+
+
+.crossLink {
+  justify-self: start;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+  width: 100%;
+  color: var(--color-accent);
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.crossLink:hover {
+  text-decoration: underline;
+}
