@@ -3,7 +3,7 @@
 Steps, each skipped when already done:
 1. extract the SQL dump from the archive and load it,
 2. add indexes,
-3. build the aggregate tables the API queries.
+3. build the aggregate tables the API queries, including the stock history.
 
 Run from problema2/backend:  python -m scripts.build_db [--force]
 """
@@ -14,6 +14,7 @@ import tarfile
 from pathlib import Path
 
 from app.config import ARCHIVE_PATH, DATA_DIR, DB_PATH, DUMP_NAME
+from scripts.stock_tables import build_stock_tables
 
 INDEXES = (
     "CREATE INDEX IF NOT EXISTS ix_vanzari_bon ON vanzari(id_bon)",
@@ -71,6 +72,7 @@ AGGREGATES = {
 AGGREGATE_INDEXES = (
     "CREATE INDEX IF NOT EXISTS ix_agg_sales_store_month ON agg_sales(store_id, month)",
     "CREATE INDEX IF NOT EXISTS ix_agg_sales_product ON agg_sales(product_id)",
+    "CREATE INDEX IF NOT EXISTS ix_agg_stock_month_store ON agg_stock_month(store_id, month)",
 )
 
 
@@ -99,6 +101,9 @@ def build_aggregates(conn: sqlite3.Connection) -> None:
     for name, statement in AGGREGATES.items():
         if not table_exists(conn, name):
             conn.execute(statement)
+    # Stock history is rebuilt day by day in Python, so it has its own builder.
+    if not table_exists(conn, "agg_stock_month"):
+        build_stock_tables(conn)
     for statement in AGGREGATE_INDEXES:
         conn.execute(statement)
     conn.commit()

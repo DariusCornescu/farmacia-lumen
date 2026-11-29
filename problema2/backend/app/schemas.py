@@ -339,3 +339,68 @@ class AgeByCounty(BaseModel):
     # Share of all members with a known age per group, the reference for `diff_pp`.
     network_shares: list[float | None]
     rows: list[CountyAgeRow]
+
+
+# --- Analyses: stock ---
+
+StockStatus = Literal["lipsa", "putin", "bine", "mult"]
+
+
+class StockStatusCounts(BaseModel):
+    lipsa: int
+    putin: int
+    bine: int
+    mult: int
+
+
+class StockStoreRow(BaseModel):
+    store: NamedRef
+    store_status: StoreStatus
+    # Stock at the end of the data; None for a closed store, which has no stock left.
+    counts: StockStatusCounts | None
+    median_cover_days: float | None
+    # Days a product opened with no stock and sold nothing, summed over products, in the period.
+    out_of_stock_days: int
+    out_of_stock_pct: float | None
+
+
+class StockStores(BaseModel):
+    scope: ScopeInfo
+    period: PeriodInfo
+    as_of: str
+    safety_days: int
+    total: StockStoreRow
+    rows: list[StockStoreRow]
+
+
+class StockProductRow(BaseModel):
+    store: NamedRef
+    product: str
+    subcategory: str
+    stock: int
+    per_day: float
+    cover_days: float | None
+    out_of_stock_days: int
+    season_index: float
+    demand_per_day: float
+    cycle_days: float
+    cycle_is_store_median: bool
+    recommended: int
+    status: StockStatus
+
+
+class StockProducts(BaseModel):
+    scope: ScopeInfo
+    period: PeriodInfo
+    category: NamedRef | None
+    as_of: str
+    # Month the seasonal index looks ahead to, 'YYYY-MM'.
+    season_month: str
+    safety_days: int
+    counts: StockStatusCounts
+    statuses: list[StockStatus]
+    page: int
+    pages: int
+    page_size: int
+    total_rows: int
+    rows: list[StockProductRow]

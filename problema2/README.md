@@ -18,7 +18,8 @@ python -m venv .venv
 .venv\Scripts\python -m pip install -e ".[dev]"
 ```
 
-Build the database (extracts the dump, adds indexes and aggregate tables; safe to re-run):
+Build the database (extracts the dump, adds indexes and aggregate tables, rebuilds the stock
+history day by day; safe to re-run):
 
 ```powershell
 .venv\Scripts\python -m scripts.build_db
@@ -105,5 +106,7 @@ All endpoints are `GET` under `/api` and accept `months` (3, 6, 18), `county` an
 | `/charts/target-attainment` | attainment per store, or per month for a single store |
 | `/charts/top-products?metric=&limit=` | best-selling products |
 | `/customers/summary`, `age-groups`, `age-category-mix`, `age-by-county` | loyalty members by age |
+| `/analyses/stock/stores` | stock status counts, median days of cover and days out of stock per store |
+| `/analyses/stock/products?status=&page=` | every product in stock, most urgent first, 25 per page |
 
 Chart endpoints also accept a main `category` slug.
