@@ -49,6 +49,20 @@
   color: var(--color-text-muted);
 }
 
+/* The events numbered on a chart, listed under it. */
+.markerList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-5);
+  margin: 0;
+  padding-left: var(--space-5);
+  font-size: var(--font-size-sm);
+}
+
+.markerList .unit {
+  display: inline;
+}
+
 .listTitle {
   font-size: var(--font-size-sm);
   font-weight: 600;

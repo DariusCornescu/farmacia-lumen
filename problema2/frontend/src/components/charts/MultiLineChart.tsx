@@ -22,9 +22,11 @@ interface Props {
   monthName: (month: string) => string;
   label: string;
   size?: ChartSize;
+  /** Months to mark with a dashed line and a number, e.g. holidays; listed by the caller. */
+  markers?: { month: string; number: number }[];
 }
 
-const MARGIN = { top: 16, right: 14, bottom: 40, left: 44 };
+const MARGIN = { top: 18, right: 14, bottom: 40, left: 44 };
 const GRID_LINES = 4;
 
 /** Round values for the horizontal grid lines inside the domain. */
@@ -39,7 +41,7 @@ export function gridValues(min: number, max: number, count = GRID_LINES): number
 }
 
 /** Several lines over the same months, one per series, with a legend and a readout for the hovered month. */
-export function MultiLineChart({ series, months, format, monthName, label, size = "card" }: Props) {
+export function MultiLineChart({ series, months, format, monthName, label, size = "card", markers = [] }: Props) {
   const [hovered, setHovered] = useState<number | null>(null);
   const chartFrame = useChartFrame(size, months.length);
   const { width, height, font } = chartFrame.layout;
@@ -84,6 +86,23 @@ export function MultiLineChart({ series, months, format, monthName, label, size 
           </g>
         ))}
         <line className={frame.baseline} x1={MARGIN.left} x2={width - MARGIN.right} y1={baseline} y2={baseline} />
+
+        {markers.map((marker, index) => {
+          const position = months.indexOf(marker.month);
+          if (position < 0) return null;
+          // Two markers in one month sit side by side.
+          const sameMonthBefore = markers.slice(0, index).filter((other) => other.month === marker.month).length;
+          const x = centerOf(position) + sameMonthBefore * 14;
+          return (
+            <g key={`${marker.month}-${marker.number}`} className={styles.marker}>
+              <line x1={x} x2={x} y1={MARGIN.top} y2={baseline} />
+              <circle cx={x} cy={MARGIN.top} r={7} />
+              <text x={x} y={MARGIN.top + 4} style={{ fontSize: font - 1 }}>
+                {marker.number}
+              </text>
+            </g>
+          );
+        })}
 
         {series.map((s, index) => (
           <path key={s.key} className={styles.line} data-series={index % 6} d={pathOf(s.values)} />

@@ -73,3 +73,20 @@
 .swatch[data-series="4"] { fill: var(--series-5); background: var(--series-5); }
 .point[data-series="5"],
 .swatch[data-series="5"] { fill: var(--series-6); background: var(--series-6); }
+
+/* A month marker: a dashed line with a numbered badge on top. */
+.marker line {
+  stroke: var(--color-text-muted);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.marker circle {
+  fill: var(--color-text);
+}
+
+.marker text {
+  fill: var(--color-surface);
+  font-weight: 700;
+  text-anchor: middle;
+}

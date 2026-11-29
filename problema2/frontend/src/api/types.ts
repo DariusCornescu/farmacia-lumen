@@ -440,3 +440,40 @@ export interface BasketAnalysis {
   pair_min_together: number;
   pairs: ProductPairRow[];
 }
+
+// --- Analyses: season ---
+
+export interface EventUplift {
+  name: string;
+  date: string;
+  kind: string;
+  /** Ordinary days the event is compared with. */
+  baseline_days: number;
+  /** Campaigns running during the four weeks around the event. */
+  offers: string[];
+  /** Sales against ordinary days, in percent, in the order of `columns`. */
+  before: (number | null)[];
+  after: (number | null)[];
+}
+
+export interface CategoryRevenueSeries {
+  category: NamedRef;
+  values: (number | null)[];
+}
+
+export interface SeasonMarker {
+  month: string;
+  name: string;
+}
+
+export interface SeasonAnalysis {
+  scope: ScopeInfo;
+  period: PeriodInfo;
+  window_days: number;
+  /** "total" first, then the main categories. */
+  columns: string[];
+  events: EventUplift[];
+  months: string[];
+  revenue: CategoryRevenueSeries[];
+  markers: SeasonMarker[];
+}

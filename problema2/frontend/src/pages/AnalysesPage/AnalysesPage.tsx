@@ -22,6 +22,7 @@ import { useScope } from "../../state/useScope";
 import styles from "./AnalysesPage.module.css";
 import { BasketSection } from "./BasketSection";
 import { ProductsSection } from "./ProductsSection";
+import { SeasonSection } from "./SeasonSection";
 import { SectionNav } from "./SectionNav";
 import { PAGE_PARAM } from "./stockView";
 import { StockSection } from "./StockSection";
@@ -96,6 +97,7 @@ function AnalysesSectionPage({ section }: { section: AnalysesSection }) {
         {section === "stoc" && (
           <StockSection resolved={resolved} months={period.length} category={category} />
         )}
+        {section === "sezon" && <SeasonSection resolved={resolved} months={period.length} />}
         {section === "cos" && <BasketSection resolved={resolved} months={period.length} />}
         {section === "produse" && <ProductsSection resolved={resolved} months={period.length} />}
         {section === "farmacii" && <StoresSection resolved={resolved} months={period.length} />}
