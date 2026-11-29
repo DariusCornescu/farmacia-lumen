@@ -1,0 +1,57 @@
+.scroll {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 3px;
+  font-size: var(--font-size-sm);
+}
+
+.table th {
+  padding: var(--space-2) var(--space-3);
+  text-align: left;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.table thead th {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  vertical-align: bottom;
+  white-space: normal;
+}
+
+.table .number {
+  text-align: right;
+}
+
+.table td {
+  padding: var(--space-2) var(--space-3);
+  text-align: right;
+  border-radius: var(--radius-sm);
+}
+
+.heat {
+  font-weight: 600;
+  min-width: 4.5rem;
+}
+
+.table tr[data-clickable="true"] {
+  cursor: pointer;
+}
+
+.table tr[data-clickable="true"]:hover th {
+  color: var(--color-accent);
+}
+
+.table a {
+  color: var(--color-accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.table a:hover {
+  text-decoration: underline;
+}

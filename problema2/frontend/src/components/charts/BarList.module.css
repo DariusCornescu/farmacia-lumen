@@ -1,0 +1,95 @@
+.wrapper {
+  display: grid;
+  gap: var(--space-2);
+  font-size: var(--font-size-sm);
+  text-align: left;
+}
+
+.wrapper[data-size="modal"] {
+  font-size: var(--font-size-md);
+}
+
+.list {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-1) var(--space-3);
+  align-items: baseline;
+}
+
+.label {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.sublabel {
+  display: block;
+  font-size: var(--font-size-xs);
+  font-weight: 400;
+  color: var(--color-text-muted);
+}
+
+.value {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.track {
+  grid-column: 1 / -1;
+  position: relative;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--color-surface-muted);
+}
+
+.bar {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--color-accent);
+}
+
+.bar[data-tone="profit"] {
+  background: var(--color-profit);
+}
+
+.bar[data-tone="met"] {
+  background: var(--map-target-met);
+}
+
+.bar[data-tone="near"] {
+  background: var(--map-target-near);
+}
+
+.bar[data-tone="below"] {
+  background: var(--map-target-below);
+}
+
+.marker {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  background: var(--color-text);
+}
+
+.markerNote {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+.markerSwatch {
+  width: 2px;
+  height: 0.9rem;
+  background: var(--color-text);
+}

@@ -1,0 +1,26 @@
+.wrapper {
+  display: grid;
+  gap: var(--space-1);
+  justify-items: end;
+}
+
+.caption {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  text-align: right;
+}
+
+.caption strong {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+@media (max-width: 720px) {
+  .wrapper {
+    justify-items: start;
+  }
+
+  .caption {
+    text-align: left;
+  }
+}

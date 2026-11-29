@@ -1,0 +1,64 @@
+.chart {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.baseline {
+  stroke: var(--color-border);
+  stroke-width: 1;
+}
+
+.bar {
+  fill: var(--color-accent);
+}
+
+.bar[data-tone="profit"] {
+  fill: var(--color-profit);
+}
+
+.bar[data-tone="met"] {
+  fill: var(--map-target-met);
+}
+
+.bar[data-tone="near"] {
+  fill: var(--map-target-near);
+}
+
+.bar[data-tone="below"] {
+  fill: var(--map-target-below);
+}
+
+.marker {
+  stroke: var(--color-text);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+
+.value {
+  fill: var(--color-text);
+  font-weight: 600;
+  text-anchor: middle;
+}
+
+.tick {
+  fill: var(--color-text-muted);
+  text-anchor: middle;
+}
+
+.tickNote {
+  fill: var(--color-text-muted);
+  text-anchor: middle;
+  font-weight: 600;
+}
+
+.reference {
+  stroke: var(--color-text-muted);
+  stroke-width: 1;
+  stroke-dasharray: 4 4;
+}
+
+.referenceLabel {
+  fill: var(--color-text-muted);
+  text-anchor: end;
+}

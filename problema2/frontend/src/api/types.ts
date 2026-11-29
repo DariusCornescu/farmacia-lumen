@@ -1,0 +1,264 @@
+/** Shapes of the API responses (see backend/app/schemas.py). */
+
+export type Measure = "revenue" | "profit" | "target";
+export type TargetStatus = "met" | "near" | "below" | "no_data";
+export type StoreStatus = "open" | "new" | "closed";
+export type Level = "country" | "county" | "store";
+
+export interface NamedRef {
+  slug: string;
+  name: string;
+}
+
+export interface PeriodInfo {
+  length: number;
+  months: string[];
+  comparison_months: string[] | null;
+}
+
+export interface CountyMeta extends NamedRef {
+  store_count: number;
+}
+
+export interface StoreMeta extends NamedRef {
+  city: string;
+  county_slug: string;
+  status: StoreStatus;
+}
+
+export interface Meta {
+  data_start: string;
+  data_end: string;
+  months: string[];
+  periods: PeriodInfo[];
+  default_period: number;
+  counties: CountyMeta[];
+  stores: StoreMeta[];
+  categories: NamedRef[];
+}
+
+export interface ScopeInfo {
+  level: Level;
+  county: NamedRef | null;
+  store: NamedRef | null;
+}
+
+export interface ComparisonInfo {
+  available: boolean;
+  reason: "ok" | "full_range" | "no_history";
+  comparable_stores: number;
+  total_stores: number;
+}
+
+export interface Kpis {
+  revenue: { value: number; delta_pct: number | null };
+  profit: { value: number; margin_pct: number | null; delta_pct: number | null };
+  target: { attainment_pct: number | null; status: TargetStatus; revenue: number; target: number };
+  receipts: { value: number; delta_pct: number | null };
+  comparison: ComparisonInfo;
+}
+
+export interface CountyRank extends NamedRef {
+  value: number | null;
+  /** Bar length relative to the largest value in the list, 0-100. */
+  bar_pct: number;
+  target_status: TargetStatus;
+}
+
+export interface StoreRow extends NamedRef {
+  status: StoreStatus;
+  revenue: number;
+  target_pct: number | null;
+  target_status: TargetStatus;
+  sparkline: (number | null)[];
+}
+
+export interface StoreProfile {
+  name: string;
+  city: string;
+  county: NamedRef;
+  address: string | null;
+  label: { kind: "open_since" | "opened_recently" | "closed"; date: string };
+  sqm: number | null;
+  staff: number | null;
+  card_receipt_share_pct: number | null;
+}
+
+export interface SummaryResponse {
+  scope: ScopeInfo;
+  period: PeriodInfo;
+  measure: Measure;
+  kpis: Kpis;
+  counties: CountyRank[] | null;
+  card_members: number | null;
+  stores: StoreRow[] | null;
+  store: StoreProfile | null;
+  sparkline_months: string[];
+}
+
+export interface MapCounty extends NamedRef {
+  store_count: number;
+  value: number | null;
+  /** 1 (lowest) to 5 (highest) for revenue and profit; null for the target measure or without data. */
+  bucket: number | null;
+  target_status: TargetStatus | null;
+}
+
+export interface LegendStep {
+  bucket: number;
+  min: number;
+  max: number;
+}
+
+export interface MapStore extends NamedRef {
+  city: string;
+  county_slug: string;
+  lat: number | null;
+  lon: number | null;
+  status: StoreStatus;
+  closed_on: string | null;
+  revenue: number;
+  target_pct: number | null;
+  target_status: TargetStatus;
+  sparkline: (number | null)[];
+}
+
+export interface MapResponse {
+  period: PeriodInfo;
+  measure: Measure;
+  counties: MapCounty[];
+  legend: LegendStep[];
+  stores: MapStore[];
+  sparkline_months: string[];
+}
+
+export type Metric = "revenue" | "units";
+
+/** Fields every chart response carries. */
+export interface ChartEnvelope {
+  scope: ScopeInfo;
+  period: PeriodInfo;
+  category: NamedRef | null;
+}
+
+export interface MonthValue {
+  month: string;
+  value: number | null;
+}
+
+export interface ChartSeries extends ChartEnvelope {
+  points: MonthValue[];
+}
+
+export interface RevenueMonth {
+  month: string;
+  revenue: number;
+  target: number | null;
+}
+
+export interface RevenueSeries extends ChartEnvelope {
+  points: RevenueMonth[];
+}
+
+export interface CategoryShare extends NamedRef {
+  revenue: number;
+  units: number;
+  share_pct: number | null;
+}
+
+export interface CategoryBreakdown extends ChartEnvelope {
+  metric: Metric;
+  /** Main categories, or the subcategories of the selected category. */
+  level: "category" | "subcategory";
+  rows: CategoryShare[];
+}
+
+export interface AttainmentRow {
+  /** Store slug or month. */
+  key: string;
+  label: string;
+  attainment_pct: number | null;
+  status: TargetStatus;
+  revenue: number;
+  target: number;
+}
+
+export interface AttainmentChart {
+  mode: "by_store" | "by_month";
+  rows: AttainmentRow[];
+  scope: ScopeInfo;
+  period: PeriodInfo;
+}
+
+export interface ProductRow {
+  id: number;
+  name: string;
+  category: string;
+  revenue: number;
+  units: number;
+}
+
+export interface TopProducts extends ChartEnvelope {
+  metric: Metric;
+  rows: ProductRow[];
+}
+
+export interface CustomerSummary {
+  county: NamedRef | null;
+  period: PeriodInfo;
+  members: number;
+  never_bought: number;
+  card_receipt_share_pct: number | null;
+  unknown_age: number;
+}
+
+export interface AgeGroupRow {
+  label: string;
+  members: number;
+  pct_of_known: number | null;
+  pct_of_all: number | null;
+}
+
+export interface AgeGroups {
+  county: NamedRef | null;
+  members: number;
+  known: number;
+  groups: AgeGroupRow[];
+  unknown: AgeGroupRow;
+}
+
+export interface AgeMixRow {
+  group: string;
+  revenue: number;
+  /** Share of the group's spend per category, in the order of `categories`. */
+  shares: (number | null)[];
+}
+
+export interface AgeMixInsight {
+  category: NamedRef;
+  highest_group: string;
+  highest_pct: number;
+  lowest_group: string;
+  lowest_pct: number;
+  spread_pp: number;
+}
+
+export interface AgeCategoryMix {
+  county: NamedRef | null;
+  period: PeriodInfo;
+  categories: NamedRef[];
+  rows: AgeMixRow[];
+  insight: AgeMixInsight | null;
+}
+
+export interface CountyAgeRow extends NamedRef {
+  members: number;
+  unknown: number;
+  /** Share of members with a known age per group, in the order of `groups`. */
+  shares: (number | null)[];
+}
+
+export interface AgeByCounty {
+  groups: string[];
+  rows: CountyAgeRow[];
+}

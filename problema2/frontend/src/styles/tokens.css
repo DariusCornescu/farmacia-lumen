@@ -1,0 +1,149 @@
+/*
+ * Design tokens. Every color, space and radius used by components comes from here.
+ * Light values are the default; the dark values apply when the system prefers dark
+ * (unless the user chose light) or when the user chose dark.
+ */
+:root {
+  color-scheme: light;
+
+  /* Surfaces and text */
+  --color-bg: #f6f8f7;
+  --color-surface: #ffffff;
+  --color-surface-muted: #eef2f0;
+  --color-text: #17201c;
+  --color-text-muted: #5b6862;
+  --color-border: #dfe6e2;
+
+  /* The single accent: green */
+  --color-accent: #0f7a55;
+  --color-accent-strong: #0a5c40;
+  --color-accent-soft: #e3f3ec;
+  --color-on-accent: #ffffff;
+
+  /* Meaning, never decoration */
+  --color-good: #0f7a55;
+  --color-warn: #a36a00;
+  --color-bad: #c2362f;
+  --color-good-soft: #e3f3ec;
+  --color-warn-soft: #fbf0d4;
+  --color-bad-soft: #fbe6e4;
+
+  /* Second measure hue (profit), so a change of measure is visible at a glance */
+  --color-profit: #2563a8;
+
+  /* Map: five steps per measure, light to strong, plus the three target states */
+  --map-empty: #eef1ef;
+  --map-stroke: #ffffff;
+  --map-revenue-1: #bfe5d3;
+  --map-revenue-2: #a9dcc4;
+  --map-revenue-3: #6fc39f;
+  --map-revenue-4: #2f9e75;
+  --map-revenue-5: #0f7a55;
+  --map-profit-1: #c3d9f1;
+  --map-profit-2: #b3cfee;
+  --map-profit-3: #7fb0e0;
+  --map-profit-4: #4a8ccc;
+  --map-profit-5: #2563a8;
+  --map-target-met: #4fb487;
+  --map-target-near: #e6b93f;
+  --map-target-below: #e0685f;
+
+  /* Type */
+  --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-size-xs: 0.75rem;
+  --font-size-sm: 0.875rem;
+  --font-size-md: 1rem;
+  --font-size-lg: 1.25rem;
+  --font-size-xl: 1.75rem;
+
+  /* Space, radius, elevation */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --shadow-sm: 0 1px 2px rgb(16 32 26 / 6%);
+  --content-width: 1280px;
+  --transition-fast: 120ms ease;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --color-bg: #0d1311;
+    --color-surface: #141c19;
+    --color-surface-muted: #1b2521;
+    --color-text: #e6ece9;
+    --color-text-muted: #9aa8a2;
+    --color-border: #26322d;
+    --color-accent: #3ecf9a;
+    --color-accent-strong: #6fe0b5;
+    --color-accent-soft: #153027;
+    --color-on-accent: #06231a;
+    --color-good: #3ecf9a;
+    --color-warn: #e9b949;
+    --color-bad: #ff8a80;
+    --color-good-soft: #153027;
+    --color-warn-soft: #33290f;
+    --color-bad-soft: #3a1b18;
+    --color-profit: #6aa9e9;
+    --map-empty: #161e1b;
+    --map-stroke: #0d1311;
+    --map-revenue-1: #1b4638;
+    --map-revenue-2: #1f5a45;
+    --map-revenue-3: #29805f;
+    --map-revenue-4: #34a97c;
+    --map-revenue-5: #5fdcae;
+    --map-profit-1: #1b3350;
+    --map-profit-2: #1f3f61;
+    --map-profit-3: #2b5a8a;
+    --map-profit-4: #3b7ab8;
+    --map-profit-5: #6aa9e9;
+    --map-target-met: #2f9e75;
+    --map-target-near: #c9982d;
+    --map-target-below: #c9534b;
+    --shadow-sm: 0 1px 2px rgb(0 0 0 / 40%);
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-bg: #0d1311;
+  --color-surface: #141c19;
+  --color-surface-muted: #1b2521;
+  --color-text: #e6ece9;
+  --color-text-muted: #9aa8a2;
+  --color-border: #26322d;
+  --color-accent: #3ecf9a;
+  --color-accent-strong: #6fe0b5;
+  --color-accent-soft: #153027;
+  --color-on-accent: #06231a;
+  --color-good: #3ecf9a;
+  --color-warn: #e9b949;
+  --color-bad: #ff8a80;
+  --color-good-soft: #153027;
+  --color-warn-soft: #33290f;
+  --color-bad-soft: #3a1b18;
+  --color-profit: #6aa9e9;
+  --map-empty: #161e1b;
+  --map-stroke: #0d1311;
+  --map-revenue-1: #1b4638;
+  --map-revenue-2: #1f5a45;
+  --map-revenue-3: #29805f;
+  --map-revenue-4: #34a97c;
+  --map-revenue-5: #5fdcae;
+  --map-profit-1: #1b3350;
+  --map-profit-2: #1f3f61;
+  --map-profit-3: #2b5a8a;
+  --map-profit-4: #3b7ab8;
+  --map-profit-5: #6aa9e9;
+  --map-target-met: #2f9e75;
+  --map-target-near: #c9982d;
+  --map-target-below: #c9534b;
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 40%);
+}

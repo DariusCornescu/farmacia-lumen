@@ -1,0 +1,100 @@
+import { useCallback, useEffect, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
+
+import { useMap, useSummary } from "../../api/hooks";
+import { UnknownScope } from "../../components/PageShell";
+import { SegmentedControl } from "../../components/SegmentedControl";
+import { StatusMessage } from "../../components/StatusMessage";
+import { MEASURES } from "../../lib/measure";
+import { COUNTRY, pagePath, type Scope } from "../../lib/routes";
+import { useAppMeta } from "../../state/MetaContext";
+import { useMeasure } from "../../state/useMeasure";
+import { usePeriod } from "../../state/usePeriod";
+import { useScope } from "../../state/useScope";
+import { DetailPanel } from "./DetailPanel";
+import { MapLegend } from "./MapLegend";
+import styles from "./MapPage.module.css";
+import { RomaniaMap } from "./RomaniaMap";
+
+const MEASURE_OPTIONS = MEASURES.map(({ value, label }) => ({ value, label }));
+
+/** Map page: the choropleth on the left, the detail panel for the current level on the right. */
+export function MapPage() {
+  const meta = useAppMeta();
+  const resolved = useScope(meta);
+  const { period } = usePeriod(meta);
+  const { measure, setMeasure } = useMeasure();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [highlightedCounty, setHighlightedCounty] = useState<string | null>(null);
+
+  const map = useMap(period.length, measure);
+  const summary = useSummary(resolved.scope, period.length, measure);
+
+  const goTo = useCallback(
+    (scope: Scope) => navigate({ pathname: pagePath("harta", scope), search: location.search }),
+    [navigate, location.search],
+  );
+  const zoomed = resolved.scope.level !== "country";
+
+  // Esc goes back to the whole country, like the button on the map.
+  useEffect(() => {
+    if (!zoomed) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") goTo(COUNTRY);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [zoomed, goTo]);
+
+  if (!resolved.found) return <UnknownScope page="harta" />;
+  if (map.isError || summary.isError) {
+    return (
+      <StatusMessage
+        kind="error"
+        title="Harta nu a putut fi încărcată"
+        action={
+          <button type="button" onClick={() => { map.refetch(); summary.refetch(); }}>
+            Încearcă din nou
+          </button>
+        }
+      >
+        Verifică dacă serverul API rulează.
+      </StatusMessage>
+    );
+  }
+  if (!map.data || !summary.data) return <StatusMessage title="Se încarcă harta…" />;
+
+  return (
+    <div className={styles.layout}>
+      <section className={styles.mapCard} aria-label="Hartă">
+        <div className={styles.toolbar}>
+          <SegmentedControl label="Măsură" options={MEASURE_OPTIONS} value={measure} onChange={setMeasure} />
+          <p className={styles.hint}>
+            {zoomed ? "Esc sau click în afara județului te întoarce la toată țara." : "Click pe un județ colorat pentru detalii."}
+          </p>
+        </div>
+        <RomaniaMap
+          counties={map.data.counties}
+          stores={map.data.stores}
+          measure={map.data.measure}
+          months={map.data.sparkline_months}
+          selectedCounty={resolved.county?.slug ?? null}
+          selectedStore={resolved.store?.slug ?? null}
+          highlightedCounty={highlightedCounty}
+          onSelectCounty={(county) => goTo({ level: "county", county })}
+          onSelectStore={(store) => goTo({ level: "store", store })}
+          onReset={() => goTo(COUNTRY)}
+        />
+        <MapLegend measure={map.data.measure} steps={map.data.legend} />
+      </section>
+      <DetailPanel
+        resolved={resolved}
+        summary={summary.data}
+        measure={summary.data.measure}
+        search={location.search}
+        onHighlightCounty={setHighlightedCounty}
+      />
+    </div>
+  );
+}

@@ -1,0 +1,46 @@
+.legend {
+  display: grid;
+  gap: var(--space-2);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.title {
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.items li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  white-space: nowrap;
+}
+
+.swatch {
+  width: 1.1rem;
+  height: 0.8rem;
+  border-radius: 3px;
+  border: 1px solid var(--color-border);
+}
+
+.point {
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 50%;
+  background: var(--color-text);
+}
+
+.point[data-closed="true"] {
+  background: var(--color-surface);
+  border: 1.5px dotted var(--color-text);
+}

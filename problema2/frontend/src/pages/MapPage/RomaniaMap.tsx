@@ -1,0 +1,196 @@
+import { useMemo, useRef, useState } from "react";
+
+import type { MapCounty, MapStore, Measure } from "../../api/types";
+import { formatMeasure, formatMeasureShort } from "../../lib/measure";
+import {
+  COUNTY_SHAPES,
+  findShape,
+  labelPosition,
+  MAP_HEIGHT,
+  MAP_WIDTH,
+  NO_ZOOM,
+  projectPoint,
+  spreadPoints,
+  zoomToBounds,
+  type Point,
+} from "./mapGeometry";
+import styles from "./RomaniaMap.module.css";
+import { StoreTooltip } from "./StoreTooltip";
+
+interface Props {
+  counties: MapCounty[];
+  stores: MapStore[];
+  measure: Measure;
+  months: string[];
+  selectedCounty: string | null;
+  selectedStore: string | null;
+  highlightedCounty: string | null;
+  onSelectCounty: (slug: string) => void;
+  onSelectStore: (slug: string) => void;
+  onReset: () => void;
+}
+
+interface Hover {
+  store: MapStore;
+  left: number;
+  top: number;
+}
+
+const POINT_RADIUS = 5;
+const TOOLTIP_WIDTH = 240;
+const TOOLTIP_HEIGHT = 200;
+
+function countyFill(measure: Measure, county: MapCounty | undefined): string {
+  if (!county) return "var(--map-empty)";
+  if (measure === "target") {
+    const status = county.target_status;
+    return status && status !== "no_data" ? `var(--map-target-${status})` : "var(--map-empty)";
+  }
+  return county.bucket ? `var(--map-${measure}-${county.bucket})` : "var(--map-empty)";
+}
+
+/** Runs the action on Enter or Space, the keys that activate a link or button. */
+function onActivate(action: () => void) {
+  return (event: React.KeyboardEvent) => {
+    if (event.key !== "Enter" && event.key !== " ") return;
+    event.preventDefault();
+    action();
+  };
+}
+
+/** Choropleth of Romania by county with the stores as points. Zooms on the selected county. */
+export function RomaniaMap(props: Props) {
+  const { counties, stores, measure, months, selectedCounty, selectedStore, highlightedCounty } = props;
+  const wrapperRef = useRef<HTMLDivElement>(null);
+  const [hover, setHover] = useState<Hover | null>(null);
+
+  const countyBySlug = useMemo(() => new Map(counties.map((c) => [c.slug, c])), [counties]);
+  const selectedShape = findShape(selectedCounty);
+  const zoom = selectedShape ? zoomToBounds(selectedShape.bounds) : NO_ZOOM;
+  const points = useMemo(() => {
+    const projected = stores.flatMap((store) => {
+      const point = projectPoint(store.lon, store.lat);
+      return point ? [{ item: store, point }] : [];
+    });
+    return spreadPoints(projected, zoom.k);
+  }, [stores, zoom.k]);
+  const zoomed = selectedShape !== null;
+  const outlined = findShape(selectedCounty ?? highlightedCounty);
+
+  const showTooltip = (store: MapStore, element: Element) => {
+    const wrapper = wrapperRef.current;
+    if (!wrapper) return;
+    const box = wrapper.getBoundingClientRect();
+    const dot = element.getBoundingClientRect();
+    const centerX = dot.left + dot.width / 2 - box.left;
+    const centerY = dot.top + dot.height / 2 - box.top;
+    const left = Math.min(Math.max(centerX - TOOLTIP_WIDTH / 2, 8), box.width - TOOLTIP_WIDTH - 8);
+    const below = centerY + 16;
+    const top = below + TOOLTIP_HEIGHT > box.height ? Math.max(centerY - TOOLTIP_HEIGHT - 16, 8) : below;
+    setHover({ store, left, top });
+  };
+
+  const handleCountyClick = (slug: string) => {
+    if (zoomed) {
+      // While zoomed, a click anywhere outside the selected county goes back to the country.
+      if (slug !== selectedCounty) props.onReset();
+      return;
+    }
+    if (countyBySlug.has(slug)) props.onSelectCounty(slug);
+  };
+
+  return (
+    <div className={styles.wrapper} ref={wrapperRef}>
+      <svg
+        className={styles.map}
+        viewBox={`0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`}
+        role="group"
+        aria-label="Harta României pe județe"
+      >
+        <rect className={styles.backdrop} width={MAP_WIDTH} height={MAP_HEIGHT} onClick={zoomed ? props.onReset : undefined} />
+        <g
+          className={styles.zoomLayer}
+          style={{ transform: `translate(${zoom.x}px, ${zoom.y}px) scale(${zoom.k})` }}
+        >
+          {COUNTY_SHAPES.map((shape) => {
+            const county = countyBySlug.get(shape.slug);
+            const clickable = county !== undefined && !zoomed;
+            return (
+              <path
+                key={shape.slug}
+                d={shape.path}
+                className={styles.county}
+                style={{ fill: countyFill(measure, county) }}
+                data-dimmed={zoomed && shape.slug !== selectedCounty}
+                data-clickable={clickable}
+                role={clickable ? "link" : undefined}
+                tabIndex={clickable ? 0 : undefined}
+                aria-label={county ? `${county.name}: ${formatMeasure(measure, county.value)}` : undefined}
+                onClick={() => handleCountyClick(shape.slug)}
+                onKeyDown={clickable ? onActivate(() => props.onSelectCounty(shape.slug)) : undefined}
+              />
+            );
+          })}
+
+          {outlined && <path d={outlined.path} className={styles.outline} />}
+
+          {!zoomed &&
+            COUNTY_SHAPES.map((shape) => {
+              const county = countyBySlug.get(shape.slug);
+              if (!county || county.value === null) return null;
+              const inCounty: Point[] = points.filter((p) => p.item.county_slug === shape.slug).map((p) => p.point);
+              const [x, y] = labelPosition(shape.slug, shape.centroid, inCounty);
+              return (
+                <text key={shape.slug} x={x} y={y} className={styles.valueLabel}>
+                  {formatMeasureShort(measure, county.value)}
+                </text>
+              );
+            })}
+
+          {points.map(({ item: store, point: [x, y], labelSide }) => {
+            const inFocus = !zoomed || store.county_slug === selectedCounty;
+            return (
+              <g
+                key={store.slug}
+                className={styles.store}
+                data-status={store.status}
+                data-selected={store.slug === selectedStore}
+                data-dimmed={!inFocus}
+                role="link"
+                tabIndex={inFocus ? 0 : -1}
+                aria-label={`Farmacia ${store.name}, ${store.city}`}
+                onClick={() => props.onSelectStore(store.slug)}
+                onKeyDown={onActivate(() => props.onSelectStore(store.slug))}
+                onMouseEnter={(event) => showTooltip(store, event.currentTarget)}
+                onMouseLeave={() => setHover(null)}
+                onFocus={(event) => showTooltip(store, event.currentTarget)}
+                onBlur={() => setHover(null)}
+              >
+                <circle className={styles.hit} cx={x} cy={y} r={(POINT_RADIUS * 2.2) / zoom.k} />
+                <circle className={styles.dot} cx={x} cy={y} r={POINT_RADIUS / zoom.k} />
+                {zoomed && inFocus && (
+                  <text
+                    className={styles.storeLabel}
+                    x={x + ((labelSide === "left" ? -1 : 1) * (POINT_RADIUS + 5)) / zoom.k}
+                    y={y + 4 / zoom.k}
+                    textAnchor={labelSide === "left" ? "end" : "start"}
+                    style={{ fontSize: `${12 / zoom.k}px` }}
+                  >
+                    {store.name}
+                  </text>
+                )}
+              </g>
+            );
+          })}
+        </g>
+      </svg>
+
+      {zoomed && (
+        <button type="button" className={styles.reset} onClick={props.onReset}>
+          ← Toată țara
+        </button>
+      )}
+      {hover && <StoreTooltip store={hover.store} months={months} left={hover.left} top={hover.top} />}
+    </div>
+  );
+}
