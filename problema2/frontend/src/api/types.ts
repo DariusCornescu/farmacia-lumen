@@ -508,3 +508,64 @@ export interface PromotionsAnalysis {
   baseline_weeks: number;
   campaigns: CampaignResult[];
 }
+
+// --- Customers: inactive members, card use, enrolments ---
+
+export interface InactiveGroup {
+  label: string;
+  inactive: number;
+  members: number;
+  inactive_pct: number | null;
+  /** Set for a county whose stores have all closed. */
+  note?: string | null;
+}
+
+export interface InactiveMembers {
+  county: NamedRef | null;
+  as_of: string;
+  cutoff: string;
+  inactive_days: number;
+  members_with_purchase: number;
+  never_bought: number;
+  inactive: number;
+  inactive_pct: number | null;
+  inactive_one_visit: number;
+  /** The share without the counties whose stores have all closed. */
+  inactive_pct_open_counties: number | null;
+  closed_counties: string[];
+  by_age: InactiveGroup[];
+  by_county: InactiveGroup[];
+}
+
+export interface CardMonthShare {
+  month: string;
+  receipts_pct: number | null;
+  revenue_pct: number | null;
+}
+
+export interface CardStoreShare {
+  store: NamedRef;
+  receipts: number;
+  receipts_pct: number | null;
+}
+
+export interface CardSplit {
+  county: NamedRef | null;
+  period: PeriodInfo;
+  receipts_pct: number | null;
+  revenue_pct: number | null;
+  basket_card: number | null;
+  basket_without: number | null;
+  monthly: CardMonthShare[];
+  by_store: CardStoreShare[];
+}
+
+export interface Enrollments {
+  county: NamedRef | null;
+  period: PeriodInfo;
+  months: string[];
+  values: number[];
+  total: number;
+  previous_total: number;
+  change_pct: number | null;
+}
