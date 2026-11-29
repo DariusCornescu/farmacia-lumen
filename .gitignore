@@ -48,3 +48,17 @@ Thumbs.db
 *.mov
 *.wmv
 
+
+# Local databases and extracted dumps (never commit)
+*.db
+*.sqlite
+*.sqlite3
+*.sql
+*.dump
+problema*/data/
+
+# Python tooling
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
