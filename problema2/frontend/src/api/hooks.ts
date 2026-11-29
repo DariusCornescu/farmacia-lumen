@@ -60,3 +60,13 @@ export function useCustomers<T>(block: string, params: QueryParams = {}) {
     placeholderData: keepPreviousData,
   });
 }
+
+/** One block of the analyses page; the scope and period apply like everywhere else. */
+export function useAnalysis<T>(block: string, scope: Scope, months: number, extra: QueryParams = {}) {
+  const params = { ...scopeParams(scope), months, ...extra };
+  return useQuery({
+    queryKey: ["analyses", block, params],
+    queryFn: () => apiGet<T>(`/analyses/${block}`, params),
+    placeholderData: keepPreviousData,
+  });
+}

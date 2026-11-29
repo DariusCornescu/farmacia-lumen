@@ -1,0 +1,166 @@
+.section {
+  display: grid;
+  gap: var(--space-5);
+}
+
+/* The one sentence a section opens with: the question it answers. */
+.question {
+  font-size: var(--font-size-md);
+  font-weight: 600;
+}
+
+.scroll {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-size-sm);
+}
+
+.table th,
+.table td {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.table thead th {
+  font-size: var(--font-size-xs);
+  font-weight: 500;
+  color: var(--color-text-muted);
+  vertical-align: bottom;
+}
+
+.table tbody th {
+  font-weight: 600;
+}
+
+.table .number {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.table .text {
+  white-space: nowrap;
+}
+
+.table tr[data-total="true"] {
+  background: var(--color-surface-muted);
+}
+
+.table a {
+  color: var(--color-accent);
+  text-decoration: none;
+}
+
+.table a:hover {
+  text-decoration: underline;
+}
+
+/* A second, quieter line under a figure or a name. */
+.unit {
+  display: block;
+  font-size: var(--font-size-xs);
+  font-weight: 400;
+  color: var(--color-text-muted);
+}
+
+/* Counts that need attention get the status color; the label says it in words too. */
+.table td[data-status="lipsa"] {
+  color: var(--stock-lipsa);
+  font-weight: 650;
+}
+
+.table td[data-status="putin"] {
+  color: var(--stock-putin);
+  font-weight: 650;
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.status[data-status="lipsa"] {
+  background: color-mix(in srgb, var(--stock-lipsa) 16%, transparent);
+  color: var(--stock-lipsa);
+}
+
+.status[data-status="putin"] {
+  background: color-mix(in srgb, var(--stock-putin) 18%, transparent);
+  color: var(--stock-putin);
+}
+
+.status[data-status="bine"] {
+  background: color-mix(in srgb, var(--stock-bine) 16%, transparent);
+  color: var(--stock-bine);
+}
+
+.status[data-status="mult"] {
+  background: color-mix(in srgb, var(--stock-mult) 16%, transparent);
+  color: var(--stock-mult);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+}
+
+.chip[aria-pressed="true"] {
+  border-color: currentColor;
+  color: var(--color-text);
+  background: var(--color-surface-muted);
+}
+
+.chip[aria-pressed="true"][data-status="lipsa"] {
+  color: var(--stock-lipsa);
+}
+
+.chip[aria-pressed="true"][data-status="putin"] {
+  color: var(--stock-putin);
+}
+
+.chip[aria-pressed="true"][data-status="bine"] {
+  color: var(--stock-bine);
+}
+
+.chip[aria-pressed="true"][data-status="mult"] {
+  color: var(--stock-mult);
+}
+
+.footnote {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+.empty {
+  padding: var(--space-5);
+  text-align: center;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}

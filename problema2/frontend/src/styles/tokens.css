@@ -35,6 +35,12 @@
   --heat-above: var(--color-accent);
   --heat-below: var(--color-profit);
 
+  /* Stock status, readable as text on the surface (AA) */
+  --stock-lipsa: #b4362e;
+  --stock-putin: #8a5a00;
+  --stock-bine: #1f7a55;
+  --stock-mult: #2563a8;
+
   /* Map: five steps per measure, light to strong, plus the three target states */
   --map-empty: #eef1ef;
   --map-stroke: #ffffff;
@@ -96,6 +102,10 @@
     --color-warn-soft: #33290f;
     --color-bad-soft: #3a1b18;
     --color-profit: #6aa9e9;
+    --stock-lipsa: #f08a80;
+    --stock-putin: #e6b93f;
+    --stock-bine: #4fc493;
+    --stock-mult: #6aa9e9;
     --map-empty: #161e1b;
     --map-stroke: #0d1311;
     --map-revenue-1: #1b4638;
@@ -134,6 +144,10 @@
   --color-warn-soft: #33290f;
   --color-bad-soft: #3a1b18;
   --color-profit: #6aa9e9;
+  --stock-lipsa: #f08a80;
+  --stock-putin: #e6b93f;
+  --stock-bine: #4fc493;
+  --stock-mult: #6aa9e9;
   --map-empty: #161e1b;
   --map-stroke: #0d1311;
   --map-revenue-1: #1b4638;

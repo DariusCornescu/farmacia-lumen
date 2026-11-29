@@ -266,3 +266,61 @@ export interface AgeByCounty {
   network_shares: (number | null)[];
   rows: CountyAgeRow[];
 }
+
+// --- Analyses: stock ---
+
+export type StockStatus = "lipsa" | "putin" | "bine" | "mult";
+
+export type StockStatusCounts = Record<StockStatus, number>;
+
+export interface StockStoreRow {
+  store: NamedRef;
+  store_status: StoreStatus;
+  /** Stock at the end of the data; null for a closed store. */
+  counts: StockStatusCounts | null;
+  median_cover_days: number | null;
+  /** Days a product opened with no stock and sold nothing, summed over products, in the period. */
+  out_of_stock_days: number;
+  out_of_stock_pct: number | null;
+}
+
+export interface StockStores {
+  scope: ScopeInfo;
+  period: PeriodInfo;
+  as_of: string;
+  safety_days: number;
+  total: StockStoreRow;
+  rows: StockStoreRow[];
+}
+
+export interface StockProductRow {
+  store: NamedRef;
+  product: string;
+  subcategory: string;
+  stock: number;
+  per_day: number;
+  cover_days: number | null;
+  out_of_stock_days: number;
+  season_index: number;
+  demand_per_day: number;
+  cycle_days: number;
+  cycle_is_store_median: boolean;
+  recommended: number;
+  status: StockStatus;
+}
+
+export interface StockProducts {
+  scope: ScopeInfo;
+  period: PeriodInfo;
+  category: NamedRef | null;
+  as_of: string;
+  season_month: string;
+  safety_days: number;
+  counts: StockStatusCounts;
+  statuses: StockStatus[];
+  page: number;
+  pages: number;
+  page_size: number;
+  total_rows: number;
+  rows: StockProductRow[];
+}
