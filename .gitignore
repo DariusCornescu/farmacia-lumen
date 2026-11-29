@@ -49,13 +49,19 @@ Thumbs.db
 *.wmv
 
 
-# Local databases and extracted dumps (never commit)
+# Extracted databases and local data (keep out of git; archives stay tracked)
+*.sql
 *.db
+*.db-journal
+*.db-wal
+*.db-shm
 *.sqlite
 *.sqlite3
-*.sql
 *.dump
 problema*/data/
+
+# Claude Code worktrees
+.claude/worktrees/
 
 # Python tooling
 .venv/
