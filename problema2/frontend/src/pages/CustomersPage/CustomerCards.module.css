@@ -59,3 +59,18 @@
   font-size: var(--font-size-sm);
   color: var(--color-text-muted);
 }
+
+@media (max-width: 520px) {
+  .kpis {
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-3);
+  }
+
+  .kpi {
+    padding: var(--space-3);
+  }
+
+  .kpiValue {
+    font-size: var(--font-size-lg);
+  }
+}
