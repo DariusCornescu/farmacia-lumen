@@ -9,6 +9,7 @@ from app.domain.stock import STATUSES
 from app.schemas import (
     BasketAnalysis,
     ProductsAnalysis,
+    PromotionsAnalysis,
     SeasonAnalysis,
     StockProducts,
     StockStores,
@@ -16,6 +17,7 @@ from app.schemas import (
 )
 from app.services.analyses import basket as basket_service
 from app.services.analyses import products as products_service
+from app.services.analyses import promotions as promotions_service
 from app.services.analyses import season as season_service
 from app.services.analyses import stock as stock_service
 from app.services.analyses import stores as stores_service
@@ -71,3 +73,8 @@ def basket(conn: Connection, scope: ScopeDep, period: PeriodDep) -> BasketAnalys
 @router.get("/season")
 def season(conn: Connection, scope: ScopeDep, period: PeriodDep) -> SeasonAnalysis:
     return season_service.season_analysis(conn, scope, period)
+
+
+@router.get("/promotions")
+def promotions(conn: Connection, scope: ScopeDep, period: PeriodDep) -> PromotionsAnalysis:
+    return promotions_service.promotions_analysis(conn, scope, period)

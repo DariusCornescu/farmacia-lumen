@@ -564,3 +564,36 @@ class SeasonAnalysis(BaseModel):
     months: list[str]
     revenue: list[CategoryRevenueSeries]
     markers: list[SeasonMarker]
+
+
+# --- Analyses: promotions ---
+
+
+class MeasureChange(BaseModel):
+    actual: float
+    # What the same days would have brought in ordinary weeks.
+    expected: float
+    change_pct: float | None
+
+
+class CampaignResult(BaseModel):
+    name: str
+    kind: str
+    value: float
+    start: str
+    end: str
+    products: int
+    # Ordinary days the campaign is compared with.
+    baseline_days: int
+    units: MeasureChange
+    revenue: MeasureChange
+    profit: MeasureChange
+    margin_pct: float | None
+    usual_margin_pct: float | None
+
+
+class PromotionsAnalysis(BaseModel):
+    scope: ScopeInfo
+    period: PeriodInfo
+    baseline_weeks: int
+    campaigns: list[CampaignResult]
