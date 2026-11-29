@@ -256,9 +256,13 @@ export interface CountyAgeRow extends NamedRef {
   unknown: number;
   /** Share of members with a known age per group, in the order of `groups`. */
   shares: (number | null)[];
+  /** Percentage points above (+) or below (−) the network share, per group. */
+  diff_pp: (number | null)[];
 }
 
 export interface AgeByCounty {
   groups: string[];
+  /** Share of all members with a known age per group, the reference for `diff_pp`. */
+  network_shares: (number | null)[];
   rows: CountyAgeRow[];
 }

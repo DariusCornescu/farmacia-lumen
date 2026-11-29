@@ -8,7 +8,8 @@ import { DataCard } from "../../components/DataCard";
 import { formatInt, formatMonthRange, formatPct } from "../../lib/format";
 import { pagePath } from "../../lib/routes";
 import styles from "./CustomerCards.module.css";
-import { ageGroupRows, largestShare } from "./customersView";
+import { SegmentedControl } from "../../components/SegmentedControl";
+import { ageGroupRows, formatPoints, gapTint, largestGap, largestShare } from "./customersView";
 import { HeatTable } from "./HeatTable";
 
 interface Filters {
@@ -121,20 +122,37 @@ interface CountyTableProps {
   onSelectCounty: (slug: string) => void;
 }
 
-/** Age mix of every county. Clicking a row opens that county. */
+type CountyView = "share" | "gap";
+
+const COUNTY_VIEWS: { value: CountyView; label: string }[] = [
+  { value: "share", label: "Pondere" },
+  { value: "gap", label: "Față de rețea" },
+];
+
+const COUNTY_VIEW_SUBTITLE: Record<CountyView, string> = {
+  share: "Ce parte din membrii fiecărui județ (cu vârstă cunoscută) e în fiecare grupă.",
+  gap: "Cu câte puncte procentuale e fiecare grupă peste (verde) sau sub (albastru) ponderea ei în toată rețeaua.",
+};
+
+/** Age mix of every county, as shares or as the gap to the network. Clicking a row opens that county. */
 export function AgeByCountyCard({ search, onSelectCounty }: CountyTableProps) {
   const query = useCustomers<AgeByCounty>("age-by-county");
+  const [view, setView] = useState<CountyView>("share");
+  const gap = view === "gap";
   return (
     <DataCard
       title="Vârstele pe județe"
-      subtitle="Ce parte din membrii fiecărui județ (cu vârstă cunoscută) e în fiecare grupă. Click pe un județ ca să vezi doar datele lui."
+      subtitle={`${COUNTY_VIEW_SUBTITLE[view]} Click pe un județ ca să vezi doar datele lui.`}
       query={query}
+      controls={<SegmentedControl label="Ce arată tabelul" options={COUNTY_VIEWS} value={view} onChange={setView} />}
     >
       {(data) => (
         <HeatTable
-          caption="Ponderea grupelor de vârstă în fiecare județ"
+          caption={gap ? "Diferența față de rețea pe grupe de vârstă, în fiecare județ" : "Ponderea grupelor de vârstă în fiecare județ"}
           rowHeader="Județ"
-          columns={data.groups.map((group) => `${group} ani`)}
+          columns={data.groups.map((group, index) =>
+            gap ? `${group} ani (rețea ${formatPct(data.network_shares[index])})` : `${group} ani`,
+          )}
           trailingHeader="Membri"
           rows={data.rows.map((row) => ({
             key: row.slug,
@@ -146,11 +164,12 @@ export function AgeByCountyCard({ search, onSelectCounty }: CountyTableProps) {
                 {row.name}
               </Link>
             ),
-            cells: row.shares,
+            cells: gap ? row.diff_pp : row.shares,
             trailing: formatInt(row.members),
             onClick: () => onSelectCounty(row.slug),
           }))}
-          largest={largestShare(data.rows)}
+          largest={gap ? largestGap(data.rows) : largestShare(data.rows)}
+          {...(gap && { format: formatPoints, tint: gapTint })}
         />
       )}
     </DataCard>

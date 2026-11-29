@@ -31,6 +31,10 @@
   /* Second measure hue (profit), so a change of measure is visible at a glance */
   --color-profit: #2563a8;
 
+  /* Two-direction tint for a gap to a reference: above in the accent, below in the second hue */
+  --heat-above: var(--color-accent);
+  --heat-below: var(--color-profit);
+
   /* Map: five steps per measure, light to strong, plus the three target states */
   --map-empty: #eef1ef;
   --map-stroke: #ffffff;

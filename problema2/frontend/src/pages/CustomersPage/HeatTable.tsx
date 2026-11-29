@@ -1,5 +1,5 @@
 import { formatPct } from "../../lib/format";
-import { heatStrength } from "./customersView";
+import { shareTint } from "./customersView";
 import styles from "./HeatTable.module.css";
 
 export interface HeatRow {
@@ -21,10 +21,23 @@ interface Props {
   trailingHeader?: string;
   /** The value that gets the strongest tint. */
   largest: number;
+  /** How a cell is written; percentages by default. */
+  format?: (value: number | null) => string;
+  /** Cell background; a single-hue tint by default. */
+  tint?: (value: number | null, largest: number) => string;
 }
 
 /** A table of percentages where a stronger tint means a larger share. Every cell also shows its number. */
-export function HeatTable({ caption, rowHeader, columns, rows, trailingHeader, largest }: Props) {
+export function HeatTable({
+  caption,
+  rowHeader,
+  columns,
+  rows,
+  trailingHeader,
+  largest,
+  format = formatPct,
+  tint = shareTint,
+}: Props) {
   return (
     <div className={styles.scroll}>
       <table className={styles.table}>
@@ -53,11 +66,9 @@ export function HeatTable({ caption, rowHeader, columns, rows, trailingHeader, l
                 <td
                   key={columns[index]}
                   className={styles.heat}
-                  style={{
-                    background: `color-mix(in srgb, var(--color-accent) ${heatStrength(value, largest)}%, var(--color-surface))`,
-                  }}
+                  style={{ background: tint(value, largest) }}
                 >
-                  {formatPct(value)}
+                  {format(value)}
                 </td>
               ))}
               {row.trailing !== undefined && <td className={styles.number}>{row.trailing}</td>}

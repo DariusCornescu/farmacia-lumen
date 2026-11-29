@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { AgeGroups } from "../../api/types";
-import { ageGroupRows, heatStrength, largestShare } from "./customersView";
+import { ageGroupRows, formatPoints, gapTint, heatStrength, largestGap, largestShare } from "./customersView";
 
 const groups: AgeGroups = {
   county: null,
@@ -44,5 +44,24 @@ describe("heat tint", () => {
 
   it("finds the largest share in a table", () => {
     expect(largestShare([{ shares: [1, 30, null] }, { shares: [12, 4] }])).toBe(30);
+  });
+});
+
+describe("gap to the network", () => {
+  it("writes signed percentage points", () => {
+    expect(formatPoints(0.4)).toBe("+0,4 pp");
+    expect(formatPoints(-0.8)).toBe("−0,8 pp");
+    expect(formatPoints(0)).toBe("0,0 pp");
+    expect(formatPoints(null)).toBe("—");
+  });
+
+  it("scales both directions to the largest gap", () => {
+    expect(largestGap([{ diff_pp: [0.4, -2.3] }, { diff_pp: [1.1, null] }])).toBe(2.3);
+  });
+
+  it("tints above and below the network in different hues, and no gap not at all", () => {
+    expect(gapTint(1, 2)).toContain("--heat-above");
+    expect(gapTint(-1, 2)).toContain("--heat-below");
+    expect(gapTint(0, 2)).toBe("var(--color-surface)");
   });
 });
