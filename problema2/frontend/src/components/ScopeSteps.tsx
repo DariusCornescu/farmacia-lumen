@@ -1,6 +1,6 @@
-import type { Meta, NamedRef } from "../../api/types";
-import { COUNTRY, type Scope } from "../../lib/routes";
-import type { ResolvedScope } from "../../state/useScope";
+import type { Meta, NamedRef } from "../api/types";
+import { COUNTRY, type Scope } from "../lib/routes";
+import type { ResolvedScope } from "../state/useScope";
 import styles from "./ScopeSteps.module.css";
 
 interface Props {
@@ -16,7 +16,7 @@ interface Props {
 const ALL = "";
 const STATUS_NOTE = { closed: " (închisă)", new: " (deschisă recent)", open: "" } as const;
 
-/** Filters of the charts page, chosen in order: county, then a store of that county, then category. */
+/** Scope filters chosen in order: county, then a store of that county, then category. */
 export function ScopeSteps({ meta, resolved, category, onScopeChange, onCategoryChange, onReset }: Props) {
   const county = resolved.county;
   const storesInCounty = county ? meta.stores.filter((store) => store.county_slug === county.slug) : [];
