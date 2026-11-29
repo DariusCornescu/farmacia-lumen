@@ -42,8 +42,35 @@
   cursor: pointer;
 }
 
-.table tr[data-clickable="true"]:hover th {
+.table tr[data-clickable="true"]:hover th,
+.table tr[data-clickable="true"]:hover .number {
+  background: var(--color-surface-muted);
+}
+
+.table tr[data-clickable="true"]:hover .heat {
+  outline: 1px solid var(--color-text);
+  outline-offset: -1px;
+}
+
+.go {
+  width: 1.5rem;
+  color: var(--color-text-muted);
+  text-align: center;
+  transition: transform var(--transition-fast), color var(--transition-fast);
+}
+
+.table tr[data-clickable="true"]:hover .go {
   color: var(--color-accent);
+  transform: translateX(2px);
+}
+
+/* On narrow screens the table scrolls sideways; the row name stays visible. */
+.table tbody th,
+.table thead th:first-child {
+  position: sticky;
+  left: 0;
+  background: var(--color-surface);
+  border-radius: var(--radius-sm);
 }
 
 .table a {

@@ -42,6 +42,7 @@ export function HeatTable({ caption, rowHeader, columns, rows, trailingHeader, l
                 {trailingHeader}
               </th>
             )}
+            {rows.some((row) => row.onClick) && <td />}
           </tr>
         </thead>
         <tbody>
@@ -60,6 +61,11 @@ export function HeatTable({ caption, rowHeader, columns, rows, trailingHeader, l
                 </td>
               ))}
               {row.trailing !== undefined && <td className={styles.number}>{row.trailing}</td>}
+              {row.onClick && (
+                <td className={styles.go} aria-hidden="true">
+                  ›
+                </td>
+              )}
             </tr>
           ))}
         </tbody>
