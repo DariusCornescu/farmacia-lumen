@@ -18,6 +18,19 @@ interface Props {
 
 const MARGIN = { top: 28, right: 14, bottom: 40, left: 14 };
 const CROWDED = 12;
+const LABEL_GAP = 10; // distance from a point to its value, above or below
+
+/**
+ * Whether a value is written under its point instead of above: at a dip (no higher than its
+ * neighbors and lower than at least one), where the line comes down into the point from both
+ * sides and would run through a label placed above it.
+ */
+export function labelBelow(values: (number | null)[], index: number): boolean {
+  const value = values[index];
+  if (value === null) return false;
+  const neighbors = [values[index - 1], values[index + 1]].filter((v): v is number => v != null);
+  return neighbors.length > 0 && neighbors.every((v) => value <= v) && neighbors.some((v) => value < v);
+}
 
 /**
  * Value range of the vertical axis. It starts a little under the smallest value, at a round number,
@@ -43,9 +56,15 @@ export function LineChart({ points, format, label, size = "card" }: Props) {
   const slot = (width - MARGIN.left - MARGIN.right) / Math.max(points.length, 1);
   const labelFont = points.length > CROWDED && !chartFrame.layout.scrolls ? smallFont : font;
 
-  const domain = lineDomain(points.flatMap((point) => (point.value === null ? [] : [point.value])));
+  const values = points.map((point) => point.value);
+  const domain = lineDomain(values.filter((value): value is number => value !== null));
   const y = (value: number) => baseline - ((value - domain.min) / (domain.max - domain.min)) * innerHeight;
   const centerOf = (index: number) => MARGIN.left + slot * (index + 0.5);
+  // Above the point, or under it at a dip; the font size is added so the text clears the point.
+  const labelY = (value: number | null, below: boolean) => {
+    if (value === null) return baseline - LABEL_GAP;
+    return below ? y(value) + LABEL_GAP + labelFont : y(value) - LABEL_GAP;
+  };
   const readout = hovered !== null && points[hovered] ? { text: points[hovered].title, x: centerOf(hovered) } : null;
 
   // A missing month breaks the line instead of being drawn as zero.
@@ -87,7 +106,7 @@ export function LineChart({ points, format, label, size = "card" }: Props) {
             <text
               className={frame.value}
               x={center}
-              y={(point.value === null ? baseline : y(point.value)) - 10}
+              y={labelY(point.value, labelBelow(values, index))}
               style={{ fontSize: labelFont }}
             >
               {point.value === null ? "—" : format(point.value)}

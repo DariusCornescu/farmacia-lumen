@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { LineChart, lineDomain, type LinePoint } from "./LineChart";
+import { labelBelow, LineChart, lineDomain, type LinePoint } from "./LineChart";
 
 const points: LinePoint[] = [
   { key: "2026-08", tick: "aug", tickNote: "2026", title: "aug. 2026: 31,4%", value: 31.4 },
@@ -39,5 +39,27 @@ describe("LineChart", () => {
     expect(container.querySelectorAll("circle")).toHaveLength(2);
     expect(container.querySelectorAll("path")).toHaveLength(2);
     expect(screen.getByText(/axa pornește de la/)).toBeInTheDocument();
+  });
+});
+
+describe("labelBelow", () => {
+  const margin = [32.7, 31.4, 27.6, 32.4, 32.4];
+
+  it("writes the value under a dip, where the line would cross a label above", () => {
+    expect(labelBelow(margin, 2)).toBe(true);
+  });
+
+  it("keeps the value above everywhere else, plateaus included", () => {
+    expect(labelBelow(margin, 1)).toBe(false);
+    expect(labelBelow(margin, 3)).toBe(false);
+    expect(labelBelow(margin, 4)).toBe(false);
+    expect(labelBelow([5, 5, 5], 1)).toBe(false);
+  });
+
+  it("looks only at the neighbors that exist", () => {
+    expect(labelBelow([27, 30], 0)).toBe(true);
+    expect(labelBelow([27, null, 30], 0)).toBe(false);
+    expect(labelBelow([null, 27, null], 1)).toBe(false);
+    expect(labelBelow([30, null], 1)).toBe(false);
   });
 });
