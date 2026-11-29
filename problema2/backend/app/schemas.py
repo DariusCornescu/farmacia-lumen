@@ -597,3 +597,68 @@ class PromotionsAnalysis(BaseModel):
     period: PeriodInfo
     baseline_weeks: int
     campaigns: list[CampaignResult]
+
+
+# --- Customers: inactive members, card use, enrolments ---
+
+
+class InactiveGroup(BaseModel):
+    label: str
+    inactive: int
+    members: int
+    inactive_pct: float | None
+    # Set for a county whose stores have all closed: its members had nowhere left to buy.
+    note: str | None = None
+
+
+class InactiveMembers(BaseModel):
+    county: NamedRef | None
+    as_of: str
+    # Members whose last purchase is before this day are inactive.
+    cutoff: str
+    inactive_days: int
+    members_with_purchase: int
+    never_bought: int
+    inactive: int
+    inactive_pct: float | None
+    inactive_one_visit: int
+    # The share without the counties whose stores have all closed; None when there is no such county.
+    inactive_pct_open_counties: float | None
+    closed_counties: list[str]
+    by_age: list[InactiveGroup]
+    # Empty for a single county.
+    by_county: list[InactiveGroup]
+
+
+class CardMonthShare(BaseModel):
+    month: str
+    receipts_pct: float | None
+    revenue_pct: float | None
+
+
+class CardStoreShare(BaseModel):
+    store: NamedRef
+    receipts: int
+    receipts_pct: float | None
+
+
+class CardSplit(BaseModel):
+    county: NamedRef | None
+    period: PeriodInfo
+    receipts_pct: float | None
+    revenue_pct: float | None
+    basket_card: float | None
+    basket_without: float | None
+    monthly: list[CardMonthShare]
+    by_store: list[CardStoreShare]
+
+
+class Enrollments(BaseModel):
+    county: NamedRef | None
+    period: PeriodInfo
+    months: list[str]
+    values: list[int]
+    total: int
+    # The same months a year earlier: members enrolled since 2019, so it is always there.
+    previous_total: int
+    change_pct: float | None

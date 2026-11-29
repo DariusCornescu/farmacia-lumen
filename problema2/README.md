@@ -106,6 +106,7 @@ All endpoints are `GET` under `/api` and accept `months` (3, 6, 18), `county` an
 | `/charts/target-attainment` | attainment per store, or per month for a single store |
 | `/charts/top-products?metric=&limit=` | best-selling products |
 | `/customers/summary`, `age-groups`, `age-category-mix`, `age-by-county` | loyalty members by age |
+| `/customers/inactive`, `card-split`, `enrollments` | members inactive for 90 days, receipts with and without a card, new members per month |
 | `/analyses/stock/stores` | stock status counts, median days of cover and days out of stock per store |
 | `/analyses/stock/products?status=&page=` | every product in stock, most urgent first, 25 per page |
 | `/analyses/stores` | monthly revenue per m² and per employee, network ranks and medians |

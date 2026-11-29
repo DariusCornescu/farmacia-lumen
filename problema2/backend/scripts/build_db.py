@@ -84,6 +84,11 @@ AGGREGATES = {
         WHERE v.id_produs IN (SELECT id_produs FROM oferte_produse)
         GROUP BY 1, 2, 3
     """,
+    "agg_member_visits": """
+        CREATE TABLE agg_member_visits AS
+        SELECT id_client AS client_id, MAX(date(cand)) AS last_day, COUNT(*) AS visits
+        FROM bonuri WHERE id_client IS NOT NULL GROUP BY 1
+    """,
     # Receipt sizes count sale lines only (positive quantity); receipts holding only returns are left out.
     "agg_basket_receipts": """
         CREATE TABLE agg_basket_receipts AS
