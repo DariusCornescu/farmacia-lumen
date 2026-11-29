@@ -22,13 +22,14 @@ export interface FrameLayout {
 
 /**
  * Drawing size of a chart with one column per month.
- * On a wide screen the chart keeps its natural size and stretches to fit. On a narrow one (a phone)
- * it is drawn at one unit per pixel so the text stays readable, and when the months no longer fit
- * at a readable width, the chart gets wider than the screen and scrolls.
+ * The chart is drawn at one unit per pixel, so text keeps its size on any screen: on a wide card it
+ * gets wider, not taller. On a narrow one (a phone) it uses the small fonts, and when the months no
+ * longer fit at a readable width, the chart gets wider than the screen and scrolls.
  */
 export function frameLayout(size: ChartSize, available: number, columns: number): FrameLayout {
   const natural = SIZES[size];
-  if (available <= 0 || available >= natural.width) return { ...natural, scrolls: false };
+  if (available <= 0) return { ...natural, scrolls: false };
+  if (available >= natural.width) return { ...natural, width: available, scrolls: false };
   const width = Math.max(available, columns * MIN_COLUMN_PX);
   return { ...SIZES.card, width, scrolls: width > available };
 }

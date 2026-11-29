@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest";
 import { frameLayout } from "./ChartFrame";
 
 describe("frameLayout", () => {
-  it("keeps the natural size on a wide screen, or before the width is known", () => {
-    expect(frameLayout("card", 900, 18)).toMatchObject({ width: 560, scrolls: false });
+  it("gets wider, not taller, on a wide card, and keeps the natural size before the width is known", () => {
+    expect(frameLayout("card", 900, 18)).toMatchObject({ width: 900, height: 250, scrolls: false });
     expect(frameLayout("card", 0, 18)).toMatchObject({ width: 560, scrolls: false });
   });
 
