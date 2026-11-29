@@ -33,6 +33,9 @@ interface Props {
   highlightedCounty: string | null;
   onSelectCounty: (slug: string) => void;
   onSelectStore: (slug: string) => void;
+  /** Goes up one level, for a click outside the selected county. */
+  onBack: () => void;
+  /** Goes straight back to the whole country. */
   onReset: () => void;
 }
 
@@ -149,8 +152,8 @@ export function RomaniaMap(props: Props) {
   const handleCountyClick = (slug: string) => {
     setCountyHover(null);
     if (zoomed) {
-      // While zoomed, a click anywhere outside the selected county goes back to the country.
-      if (slug !== selectedCounty) props.onReset();
+      // While zoomed, a click anywhere outside the selected county goes up one level.
+      if (slug !== selectedCounty) props.onBack();
       return;
     }
     if (countyBySlug.has(slug)) props.onSelectCounty(slug);
@@ -164,7 +167,7 @@ export function RomaniaMap(props: Props) {
         role="group"
         aria-label="Harta României pe județe"
       >
-        <rect className={styles.backdrop} width={MAP_WIDTH} height={MAP_HEIGHT} onClick={zoomed ? props.onReset : undefined} />
+        <rect className={styles.backdrop} width={MAP_WIDTH} height={MAP_HEIGHT} onClick={zoomed ? props.onBack : undefined} />
         <g
           className={styles.zoomLayer}
           style={{ transform: `translate(${zoom.x}px, ${zoom.y}px) scale(${zoom.k})` }}

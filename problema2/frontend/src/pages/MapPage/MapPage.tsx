@@ -19,6 +19,12 @@ import { RomaniaMap } from "./RomaniaMap";
 
 const MEASURE_OPTIONS = MEASURES.map(({ value, label }) => ({ value, label }));
 
+function mapHint(level: Scope["level"]): string {
+  if (level === "store") return "Esc sau un click în afara județului te întoarce la județ.";
+  if (level === "county") return "Alege o farmacie, sau întoarce-te cu Esc ori cu un click în afara județului.";
+  return "Alege un județ colorat ca să-i vezi farmaciile.";
+}
+
 /** Map page: the choropleth on the left, the detail panel for the current level on the right. */
 export function MapPage() {
   const meta = useAppMeta();
@@ -38,17 +44,24 @@ export function MapPage() {
     (scope: Scope) => navigate({ pathname: pagePath("harta", scope), search: location.search }),
     [navigate, location.search],
   );
-  const zoomed = resolved.scope.level !== "country";
+  const level = resolved.scope.level;
+  const zoomed = level !== "country";
+  const parentCounty = resolved.county?.slug ?? null;
 
-  // Esc goes back to the whole country, like the button on the map.
+  // One level up: store → its county → the whole country. The button on the map jumps straight to the country.
+  const goUp = useCallback(() => {
+    if (level === "store" && parentCounty) goTo({ level: "county", county: parentCounty });
+    else goTo(COUNTRY);
+  }, [level, parentCounty, goTo]);
+
   useEffect(() => {
     if (!zoomed) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") goTo(COUNTRY);
+      if (event.key === "Escape") goUp();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [zoomed, goTo]);
+  }, [zoomed, goUp]);
 
   if (!resolved.found) return <UnknownScope page="harta" />;
   if (map.isError || summary.isError) {
@@ -79,9 +92,7 @@ export function MapPage() {
             <SegmentedControl label="Colorează harta după" options={MEASURE_OPTIONS} value={measure} onChange={setMeasure} />
           </div>
           <p className={styles.hint}>
-            {zoomed
-              ? "Alege o farmacie, sau întoarce-te cu Esc ori cu un click în afara județului."
-              : "Alege un județ colorat ca să-i vezi farmaciile."}
+            {mapHint(level)}
           </p>
         </div>
         <RomaniaMap
@@ -94,6 +105,7 @@ export function MapPage() {
           highlightedCounty={highlightedCounty}
           onSelectCounty={(county) => goTo({ level: "county", county })}
           onSelectStore={(store) => goTo({ level: "store", store })}
+          onBack={goUp}
           onReset={() => goTo(COUNTRY)}
         />
         <MapLegend measure={map.data.measure} steps={map.data.legend} />
