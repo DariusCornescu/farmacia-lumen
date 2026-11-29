@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from "react";
 
 import type { MapCounty, MapStore, Measure } from "../../api/types";
-import { formatMeasure, formatMeasureShort } from "../../lib/measure";
+import { formatMeasure, formatMeasureShort, TARGET_LABEL } from "../../lib/measure";
 import {
   COUNTY_SHAPES,
   findShape,
@@ -36,9 +36,16 @@ interface Hover {
   top: number;
 }
 
+interface CountyHover {
+  county: MapCounty;
+  left: number;
+  top: number;
+}
+
 const POINT_RADIUS = 5;
 const TOOLTIP_WIDTH = 240;
 const TOOLTIP_HEIGHT = 200;
+const COUNTY_TIP_WIDTH = 200;
 
 function countyFill(measure: Measure, county: MapCounty | undefined): string {
   if (!county) return "var(--map-empty)";
@@ -63,6 +70,7 @@ export function RomaniaMap(props: Props) {
   const { counties, stores, measure, months, selectedCounty, selectedStore, highlightedCounty } = props;
   const wrapperRef = useRef<HTMLDivElement>(null);
   const [hover, setHover] = useState<Hover | null>(null);
+  const [countyHover, setCountyHover] = useState<CountyHover | null>(null);
 
   const countyBySlug = useMemo(() => new Map(counties.map((c) => [c.slug, c])), [counties]);
   const selectedShape = findShape(selectedCounty);
@@ -90,7 +98,21 @@ export function RomaniaMap(props: Props) {
     setHover({ store, left, top });
   };
 
+  const showCountyTip = (county: MapCounty, clientX: number, clientY: number) => {
+    const wrapper = wrapperRef.current;
+    if (!wrapper) return;
+    const box = wrapper.getBoundingClientRect();
+    const left = Math.min(Math.max(clientX - box.left + 14, 8), box.width - COUNTY_TIP_WIDTH - 8);
+    setCountyHover({ county, left, top: clientY - box.top + 16 });
+  };
+
+  const showCountyTipAtCenter = (county: MapCounty, element: Element) => {
+    const shape = element.getBoundingClientRect();
+    showCountyTip(county, shape.left + shape.width / 2, shape.top + shape.height / 2);
+  };
+
   const handleCountyClick = (slug: string) => {
+    setCountyHover(null);
     if (zoomed) {
       // While zoomed, a click anywhere outside the selected county goes back to the country.
       if (slug !== selectedCounty) props.onReset();
@@ -128,6 +150,10 @@ export function RomaniaMap(props: Props) {
                 aria-label={county ? `${county.name}: ${formatMeasure(measure, county.value)}` : undefined}
                 onClick={() => handleCountyClick(shape.slug)}
                 onKeyDown={clickable ? onActivate(() => props.onSelectCounty(shape.slug)) : undefined}
+                onMouseMove={clickable ? (event) => showCountyTip(county, event.clientX, event.clientY) : undefined}
+                onMouseLeave={clickable ? () => setCountyHover(null) : undefined}
+                onFocus={clickable ? (event) => showCountyTipAtCenter(county, event.currentTarget) : undefined}
+                onBlur={clickable ? () => setCountyHover(null) : undefined}
               />
             );
           })}
@@ -161,7 +187,10 @@ export function RomaniaMap(props: Props) {
                 aria-label={`Farmacia ${store.name}, ${store.city}`}
                 onClick={() => props.onSelectStore(store.slug)}
                 onKeyDown={onActivate(() => props.onSelectStore(store.slug))}
-                onMouseEnter={(event) => showTooltip(store, event.currentTarget)}
+                onMouseEnter={(event) => {
+                  setCountyHover(null);
+                  showTooltip(store, event.currentTarget);
+                }}
                 onMouseLeave={() => setHover(null)}
                 onFocus={(event) => showTooltip(store, event.currentTarget)}
                 onBlur={() => setHover(null)}
@@ -189,6 +218,21 @@ export function RomaniaMap(props: Props) {
         <button type="button" className={styles.reset} onClick={props.onReset}>
           ← Toată țara
         </button>
+      )}
+      {countyHover && !hover && (
+        <div className={styles.countyTip} style={{ left: countyHover.left, top: countyHover.top }} role="tooltip">
+          <strong>{countyHover.county.name}</strong>
+          <span>
+            {formatMeasure(measure, countyHover.county.value)}
+            {measure === "target" && countyHover.county.target_status
+              ? ` · ${TARGET_LABEL[countyHover.county.target_status]}`
+              : ""}
+          </span>
+          <span className={styles.countyTipHint}>
+            {countyHover.county.store_count === 1 ? "1 farmacie" : `${countyHover.county.store_count} farmacii`} · click
+            pentru detalii
+          </span>
+        </div>
       )}
       {hover && <StoreTooltip store={hover.store} months={months} left={hover.left} top={hover.top} />}
     </div>
