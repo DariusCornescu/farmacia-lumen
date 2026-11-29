@@ -128,6 +128,17 @@
   color: var(--color-text-muted);
 }
 
+/* A change that goes up or down; the sign and the words in the row say it too. */
+.table td[data-direction="up"] {
+  color: var(--stock-bine);
+  font-weight: 600;
+}
+
+.table td[data-direction="down"] {
+  color: var(--stock-lipsa);
+  font-weight: 600;
+}
+
 /* Counts that need attention get the status color; the label says it in words too. */
 .table td[data-status="lipsa"] {
   color: var(--stock-lipsa);

@@ -477,3 +477,34 @@ export interface SeasonAnalysis {
   revenue: CategoryRevenueSeries[];
   markers: SeasonMarker[];
 }
+
+// --- Analyses: promotions ---
+
+export interface MeasureChange {
+  actual: number;
+  /** What the same days would have brought in ordinary weeks. */
+  expected: number;
+  change_pct: number | null;
+}
+
+export interface CampaignResult {
+  name: string;
+  kind: string;
+  value: number;
+  start: string;
+  end: string;
+  products: number;
+  baseline_days: number;
+  units: MeasureChange;
+  revenue: MeasureChange;
+  profit: MeasureChange;
+  margin_pct: number | null;
+  usual_margin_pct: number | null;
+}
+
+export interface PromotionsAnalysis {
+  scope: ScopeInfo;
+  period: PeriodInfo;
+  baseline_weeks: number;
+  campaigns: CampaignResult[];
+}

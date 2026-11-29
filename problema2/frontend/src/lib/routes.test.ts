@@ -32,6 +32,7 @@ describe("pagePath", () => {
     expect(pagePath("analize/produse", COUNTRY)).toBe("/analize/produse");
     expect(pagePath("analize/cos", COUNTRY)).toBe("/analize/cos");
     expect(pagePath("analize/sezon", COUNTRY)).toBe("/analize/sezon");
+    expect(pagePath("analize/promotii", COUNTRY)).toBe("/analize/promotii");
   });
 });
 
