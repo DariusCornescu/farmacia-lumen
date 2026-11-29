@@ -1,5 +1,7 @@
 import { useMemo, useRef, useState } from "react";
 
+import { useElementWidth } from "../../lib/useElementWidth";
+
 import type { MapCounty, MapStore, Measure } from "../../api/types";
 import { formatMeasure, formatMeasureShort, TARGET_LABEL } from "../../lib/measure";
 import {
@@ -46,6 +48,8 @@ const POINT_RADIUS = 5;
 const TOOLTIP_WIDTH = 240;
 const TOOLTIP_HEIGHT = 200;
 const COUNTY_TIP_WIDTH = 200;
+const LABEL_SCREEN_PX = 8; // smallest size, in screen pixels, at which a value on the map stays readable
+const DOT_SCREEN_PX = 3.2;
 
 function countyFill(measure: Measure, county: MapCounty | undefined): string {
   if (!county) return "var(--map-empty)";
@@ -71,6 +75,11 @@ export function RomaniaMap(props: Props) {
   const wrapperRef = useRef<HTMLDivElement>(null);
   const [hover, setHover] = useState<Hover | null>(null);
   const [countyHover, setCountyHover] = useState<CountyHover | null>(null);
+  // Map units per screen pixel: above 1 when the map is drawn smaller than its natural size (phones).
+  const width = useElementWidth(wrapperRef);
+  const unit = width > 0 ? MAP_WIDTH / width : 1;
+  const labelSize = Math.max(11, LABEL_SCREEN_PX * unit);
+  const dotRadius = Math.max(POINT_RADIUS, DOT_SCREEN_PX * unit);
 
   const countyBySlug = useMemo(() => new Map(counties.map((c) => [c.slug, c])), [counties]);
   const selectedShape = findShape(selectedCounty);
@@ -167,7 +176,7 @@ export function RomaniaMap(props: Props) {
               const inCounty: Point[] = points.filter((p) => p.item.county_slug === shape.slug).map((p) => p.point);
               const [x, y] = labelPosition(shape.slug, shape.centroid, inCounty);
               return (
-                <text key={shape.slug} x={x} y={y} className={styles.valueLabel}>
+                <text key={shape.slug} x={x} y={y} className={styles.valueLabel} style={{ fontSize: labelSize }}>
                   {formatMeasureShort(measure, county.value)}
                 </text>
               );
@@ -195,15 +204,15 @@ export function RomaniaMap(props: Props) {
                 onFocus={(event) => showTooltip(store, event.currentTarget)}
                 onBlur={() => setHover(null)}
               >
-                <circle className={styles.hit} cx={x} cy={y} r={(POINT_RADIUS * 2.2) / zoom.k} />
-                <circle className={styles.dot} cx={x} cy={y} r={POINT_RADIUS / zoom.k} />
+                <circle className={styles.hit} cx={x} cy={y} r={(dotRadius * 2.2) / zoom.k} />
+                <circle className={styles.dot} cx={x} cy={y} r={dotRadius / zoom.k} />
                 {zoomed && inFocus && (
                   <text
                     className={styles.storeLabel}
-                    x={x + ((labelSide === "left" ? -1 : 1) * (POINT_RADIUS + 5)) / zoom.k}
+                    x={x + ((labelSide === "left" ? -1 : 1) * (dotRadius + 5)) / zoom.k}
                     y={y + 4 / zoom.k}
                     textAnchor={labelSide === "left" ? "end" : "start"}
-                    style={{ fontSize: `${12 / zoom.k}px` }}
+                    style={{ fontSize: `${Math.max(13, 10 * unit) / zoom.k}px` }}
                   >
                     {store.name}
                   </text>
