@@ -26,3 +26,26 @@ def find_category(conn: sqlite3.Connection, slug: str | None) -> Category | None
     if match is None:
         raise LookupError(f"unknown category '{slug}'")
     return match
+
+
+@dataclass(frozen=True)
+class ProductPrice:
+    id: int
+    name: str
+    category_id: int
+    category: str
+    first: float
+    current: float
+
+
+def product_prices(conn: sqlite3.Connection, first_day: str) -> list[ProductPrice]:
+    """Shelf price without VAT at the start of the data and the price in force at its end."""
+    rows = conn.execute(
+        """SELECT pc.product_id, pc.product_name, pc.category_id, pc.category,
+                  MAX(CASE WHEN p.de_la = ? THEN p.pret_fara_tva END) AS first,
+                  MAX(CASE WHEN p.pana_la IS NULL THEN p.pret_fara_tva END) AS current
+           FROM preturi p JOIN v_product_category pc ON pc.product_id = p.id_produs
+           GROUP BY 1, 2, 3, 4""",
+        (first_day,),
+    ).fetchall()
+    return [ProductPrice(*row) for row in rows if row["first"] is not None and row["current"] is not None]

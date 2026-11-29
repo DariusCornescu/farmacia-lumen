@@ -6,7 +6,8 @@ from fastapi import APIRouter, HTTPException, Query
 
 from app.api.deps import CategoryDep, Connection, PeriodDep, ScopeDep, StoresDep
 from app.domain.stock import STATUSES
-from app.schemas import StockProducts, StockStores, StoreProductivity
+from app.schemas import ProductsAnalysis, StockProducts, StockStores, StoreProductivity
+from app.services.analyses import products as products_service
 from app.services.analyses import stock as stock_service
 from app.services.analyses import stores as stores_service
 
@@ -46,3 +47,8 @@ def stock_products(
 @router.get("/stores")
 def stores(conn: Connection, scope: ScopeDep, period: PeriodDep, network: StoresDep) -> StoreProductivity:
     return stores_service.store_productivity(conn, scope, network, period)
+
+
+@router.get("/products")
+def products(conn: Connection, scope: ScopeDep, period: PeriodDep) -> ProductsAnalysis:
+    return products_service.products_analysis(conn, scope, period)

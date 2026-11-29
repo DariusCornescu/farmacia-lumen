@@ -432,3 +432,56 @@ class StoreProductivity(BaseModel):
     network_median_per_staff: float | None
     ranked_stores: int
     rows: list[StoreProductivityRow]
+
+
+# --- Analyses: products ---
+
+
+class PriceBand(BaseModel):
+    label: str
+    low: float
+    # None for the open-ended top band.
+    high: float | None
+
+
+class PricedProduct(BaseModel):
+    name: str
+    price: float
+
+
+class CategoryPrices(BaseModel):
+    category: NamedRef
+    # Products per price band, cheapest first, in the order of `bands`.
+    bands: list[list[PricedProduct]]
+    products: int
+    min_price: float
+    median_price: float
+    max_price: float
+    median_change_pct: float | None
+
+
+class CategoryProfit(BaseModel):
+    category: NamedRef
+    revenue: float
+    profit: float
+    margin_pct: float | None
+
+
+class CategoryMarginSeries(BaseModel):
+    category: NamedRef
+    # Margin per month in the order of `months`; None in a month without sales.
+    values: list[float | None]
+
+
+class ProductsAnalysis(BaseModel):
+    scope: ScopeInfo
+    period: PeriodInfo
+    # Shelf prices are the same in every store: in force on `prices_as_of`,
+    # compared with `prices_compared_with`.
+    prices_as_of: str
+    prices_compared_with: str
+    bands: list[PriceBand]
+    prices: list[CategoryPrices]
+    profit: list[CategoryProfit]
+    months: list[str]
+    margin: list[CategoryMarginSeries]
