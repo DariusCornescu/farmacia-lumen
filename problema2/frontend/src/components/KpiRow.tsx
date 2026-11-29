@@ -21,29 +21,38 @@ function KpiCard({ label, value, detail, tone }: CardProps) {
 }
 
 /** Change versus last year, with an arrow and words so it never relies on color alone. */
-function Delta({ value, comparison }: { value: number | null; comparison: ComparisonInfo }) {
+function Delta({ value, comparison, short }: { value: number | null; comparison: ComparisonInfo; short: boolean }) {
   if (!comparison.available || value === null) {
+    if (short) return <span>fără comparație</span>;
     return <span>{comparison.reason === "full_range" ? "fără comparație la 18 luni" : "fără comparație"}</span>;
   }
   const direction = value > 0 ? "up" : value < 0 ? "down" : "flat";
   const arrow = { up: "▲", down: "▼", flat: "■" }[direction];
   return (
     <span className={styles.delta} data-direction={direction}>
-      <span aria-hidden="true">{arrow}</span> {formatDelta(value)}{" "}
-      <span className={styles.muted}>față de anul trecut</span>
+      <span aria-hidden="true">{arrow}</span> {formatDelta(value)}
+      {short ? <span className="visually-hidden"> față de anul trecut</span> : <span className={styles.muted}> față de anul trecut</span>}
     </span>
   );
 }
 
-function comparisonNote(comparison: ComparisonInfo): string | null {
+function comparisonNote(comparison: ComparisonInfo, compact: boolean): string | null {
   if (comparison.reason === "no_history") {
     return "Fără comparație: nicio farmacie de aici nu era deschisă și anul trecut în aceste luni.";
   }
+  if (comparison.reason === "full_range") {
+    return compact ? "La 18 luni nu există comparație cu anul trecut. Alege 3 sau 6 luni ca să vezi evoluția." : null;
+  }
   if (!comparison.available) return null;
-  if (comparison.comparable_stores === comparison.total_stores) return null;
+  if (comparison.comparable_stores === comparison.total_stores) {
+    return compact ? "Săgețile arată schimbarea față de aceleași luni de anul trecut." : null;
+  }
   // Romanian counts from 20 up take "de" before the noun: "21 de farmacii".
   const total = `${comparison.total_stores}${comparison.total_stores % 100 >= 20 ? " de" : ""} farmacii`;
-  return `Comparația cu anul trecut se face pe ${comparison.comparable_stores} din ${total}, cele deschise în ambii ani.`;
+  const scope = `pe ${comparison.comparable_stores} din ${total}, cele deschise în ambii ani`;
+  return compact
+    ? `Săgețile arată schimbarea față de aceleași luni de anul trecut, ${scope}.`
+    : `Comparația cu anul trecut se face ${scope}.`;
 }
 
 interface Props {
@@ -54,14 +63,14 @@ interface Props {
 
 /** The four headline indicators: revenue, profit, target attainment and receipts. */
 export function KpiRow({ kpis, compact = false }: Props) {
-  const note = comparisonNote(kpis.comparison);
+  const note = comparisonNote(kpis.comparison, compact);
   return (
     <section aria-label="Indicatori">
       <div className={styles.row} data-compact={compact}>
         <KpiCard
           label="Venit"
           value={formatLei(kpis.revenue.value)}
-          detail={<Delta value={kpis.revenue.delta_pct} comparison={kpis.comparison} />}
+          detail={<Delta value={kpis.revenue.delta_pct} comparison={kpis.comparison} short={compact} />}
         />
         <KpiCard
           label="Profit"
@@ -77,7 +86,7 @@ export function KpiRow({ kpis, compact = false }: Props) {
         <KpiCard
           label="Bonuri"
           value={formatInt(kpis.receipts.value)}
-          detail={<Delta value={kpis.receipts.delta_pct} comparison={kpis.comparison} />}
+          detail={<Delta value={kpis.receipts.delta_pct} comparison={kpis.comparison} short={compact} />}
         />
       </div>
       {note && <p className={styles.note}>{note}</p>}
