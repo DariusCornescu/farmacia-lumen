@@ -69,9 +69,16 @@ export function MapPage() {
     <div className={styles.layout}>
       <section className={styles.mapCard} aria-label="Hartă">
         <div className={styles.toolbar}>
-          <SegmentedControl label="Măsură" options={MEASURE_OPTIONS} value={measure} onChange={setMeasure} />
+          <div className={styles.measure}>
+            <span className={styles.measureLabel} id="masura-harta">
+              Colorează harta după
+            </span>
+            <SegmentedControl label="Colorează harta după" options={MEASURE_OPTIONS} value={measure} onChange={setMeasure} />
+          </div>
           <p className={styles.hint}>
-            {zoomed ? "Esc sau click în afara județului te întoarce la toată țara." : "Click pe un județ colorat pentru detalii."}
+            {zoomed
+              ? "Alege o farmacie, sau întoarce-te cu Esc ori cu un click în afara județului."
+              : "Alege un județ colorat ca să-i vezi farmaciile."}
           </p>
         </div>
         <RomaniaMap
