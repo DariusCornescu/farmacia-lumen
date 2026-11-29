@@ -59,6 +59,7 @@ const TOOLTIP_HEIGHT = 200;
 const COUNTY_TIP_WIDTH = 200;
 const LABEL_SCREEN_PX = 8; // smallest size, in screen pixels, at which a value on the map stays readable
 const DOT_SCREEN_PX = 3.2;
+const COUNTRY_DOT_SCALE = 0.7; // at country level the counties tell the story, so store points step back
 
 function countyFill(measure: Measure, county: MapCounty | undefined): string {
   if (!county) return "var(--map-empty)";
@@ -170,6 +171,7 @@ export function RomaniaMap(props: Props) {
         <rect className={styles.backdrop} width={MAP_WIDTH} height={MAP_HEIGHT} onClick={zoomed ? props.onBack : undefined} />
         <g
           className={styles.zoomLayer}
+          data-zoomed={zoomed}
           style={{ transform: `translate(${zoom.x}px, ${zoom.y}px) scale(${zoom.k})` }}
         >
           {COUNTY_SHAPES.map((shape) => {
@@ -257,7 +259,7 @@ export function RomaniaMap(props: Props) {
                 onBlur={() => setHover(null)}
               >
                 <circle className={styles.hit} cx={x} cy={y} r={(dotRadius * 2.2) / zoom.k} />
-                <circle className={styles.dot} cx={x} cy={y} r={dotRadius / zoom.k} />
+                <circle className={styles.dot} cx={x} cy={y} r={(zoomed ? dotRadius : dotRadius * COUNTRY_DOT_SCALE) / zoom.k} />
                 {zoomed && inFocus && (
                   <text
                     className={styles.storeLabel}
