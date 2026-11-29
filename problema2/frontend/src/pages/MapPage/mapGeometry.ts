@@ -13,6 +13,8 @@ export type Bounds = [Point, Point];
 
 export interface CountyShape {
   slug: string;
+  /** Romanian name with diacritics, for counties the API knows nothing about. */
+  name: string;
   path: string;
   centroid: Point;
   bounds: Bounds;
@@ -39,6 +41,7 @@ const pathGenerator = geoPath(projection);
 
 export const COUNTY_SHAPES: CountyShape[] = collection.features.map((feature) => ({
   slug: feature.properties.slug,
+  name: feature.properties.name,
   path: pathGenerator(feature) ?? "",
   centroid: pathGenerator.centroid(feature),
   bounds: pathGenerator.bounds(feature),

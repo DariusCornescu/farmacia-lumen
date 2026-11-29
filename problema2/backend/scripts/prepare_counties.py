@@ -20,6 +20,32 @@ COORDINATE_DECIMALS = 3  # about 100 m, plenty for a country-level map
 # Natural Earth uses the English name for the capital; the database uses the Romanian one.
 NAME_OVERRIDES = {"Bucharest": "București"}
 
+# Natural Earth drops most Romanian diacritics ("Timis"). Correct names by slug,
+# spelled like the database (comma-below ș and ț).
+ROMANIAN_NAMES = {
+    "arges": "Argeș",
+    "bacau": "Bacău",
+    "bistrita-nasaud": "Bistrița-Năsăud",
+    "botosani": "Botoșani",
+    "braila": "Brăila",
+    "brasov": "Brașov",
+    "buzau": "Buzău",
+    "calarasi": "Călărași",
+    "caras-severin": "Caraș-Severin",
+    "constanta": "Constanța",
+    "dambovita": "Dâmbovița",
+    "galati": "Galați",
+    "ialomita": "Ialomița",
+    "iasi": "Iași",
+    "maramures": "Maramureș",
+    "mehedinti": "Mehedinți",
+    "mures": "Mureș",
+    "neamt": "Neamț",
+    "salaj": "Sălaj",
+    "timis": "Timiș",
+    "valcea": "Vâlcea",
+}
+
 
 def round_ring(ring: list[list[float]]) -> list[list[float]]:
     """Round coordinates and drop points that collapse onto the previous one."""
@@ -40,9 +66,10 @@ def simplify_geometry(geometry: dict) -> dict:
 
 def county_feature(feature: dict) -> dict:
     name = NAME_OVERRIDES.get(feature["properties"]["name"], feature["properties"]["name"])
+    slug = slugify(name)
     return {
         "type": "Feature",
-        "properties": {"slug": slugify(name), "name": name},
+        "properties": {"slug": slug, "name": ROMANIAN_NAMES.get(slug, name)},
         "geometry": simplify_geometry(feature["geometry"]),
     }
 

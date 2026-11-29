@@ -31,6 +31,13 @@ describe("county shapes", () => {
     expect(findShape(null)).toBeNull();
   });
 
+  it("names every county in Romanian, with diacritics", () => {
+    expect(findShape("timis")?.name).toBe("Timiș");
+    expect(findShape("constanta")?.name).toBe("Constanța");
+    expect(findShape("bistrita-nasaud")?.name).toBe("Bistrița-Năsăud");
+    expect(COUNTY_SHAPES.every((shape) => !/[şţ]/.test(shape.name))).toBe(true);
+  });
+
   it("projects a store inside its county bounds", () => {
     const cluj = findShape("cluj")!;
     const [x, y] = projectPoint(23.59, 46.77)!;
