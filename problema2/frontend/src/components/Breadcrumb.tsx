@@ -1,11 +1,11 @@
 import { Link, useLocation } from "react-router-dom";
 
-import { COUNTRY, pagePath, periodSearch, type Page } from "../lib/routes";
+import { COUNTRY, pagePath, periodSearch, type PageBase } from "../lib/routes";
 import type { ResolvedScope } from "../state/useScope";
 import styles from "./Breadcrumb.module.css";
 
 interface Props {
-  page: Page;
+  page: PageBase;
   resolved: ResolvedScope;
   /** Query string to keep on the links. Defaults to the period only. */
   search?: string;
@@ -16,7 +16,7 @@ interface Crumb {
   path: string;
 }
 
-function buildCrumbs(page: Page, { county, store }: ResolvedScope): Crumb[] {
+function buildCrumbs(page: PageBase, { county, store }: ResolvedScope): Crumb[] {
   const crumbs: Crumb[] = [{ label: "România", path: pagePath(page, COUNTRY) }];
   if (county) {
     crumbs.push({ label: county.name, path: pagePath(page, { level: "county", county: county.slug }) });

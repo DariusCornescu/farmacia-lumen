@@ -2,6 +2,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 
 import { PageShell } from "../../components/PageShell";
 import { ScopeKpis } from "../../components/ScopeKpis";
+import { ScopeSteps } from "../../components/ScopeSteps";
 import { COUNTRY, pagePath, type Scope } from "../../lib/routes";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { useAppMeta } from "../../state/MetaContext";
@@ -12,7 +13,6 @@ import type { ChartFilters } from "./chartFilters";
 import styles from "./ChartsPage.module.css";
 import { MonthlyChart, RevenueChart } from "./MonthlyCharts";
 import { AttainmentChart, CategoryChart, TopProductsChart } from "./RankedCharts";
-import { ScopeSteps } from "./ScopeSteps";
 
 /** Charts page: filters on top, the four indicators, then a grid of chart cards. */
 export function ChartsPage() {

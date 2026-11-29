@@ -1,13 +1,13 @@
 import { Link, useLocation } from "react-router-dom";
 
-import { COUNTRY, pagePath, periodSearch, type Page } from "../lib/routes";
+import { COUNTRY, pagePath, periodSearch, type PageBase } from "../lib/routes";
 import type { ResolvedScope } from "../state/useScope";
 import { Breadcrumb } from "./Breadcrumb";
 import styles from "./PageShell.module.css";
 import { StatusMessage } from "./StatusMessage";
 
 interface Props {
-  page: Page;
+  page: PageBase;
   title: string;
   resolved: ResolvedScope;
   children: React.ReactNode;
@@ -20,7 +20,7 @@ function scopeTitle({ county, store }: ResolvedScope): string {
 }
 
 /** Shown when the URL names a county or store that does not exist. */
-export function UnknownScope({ page }: { page: Page }) {
+export function UnknownScope({ page }: { page: PageBase }) {
   const search = periodSearch(useLocation().search);
   return (
     <StatusMessage

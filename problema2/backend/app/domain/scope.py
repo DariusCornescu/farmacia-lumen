@@ -35,6 +35,15 @@ class Store:
             return False
         return self.closed is None or self.closed >= first_day
 
+    def open_days_in(self, months: tuple[str, ...]) -> int:
+        """Calendar days the store was open between the first and the last of the months."""
+        if not months:
+            return 0
+        first_day, last_day = month_bounds(months[0])[0], month_bounds(months[-1])[1]
+        start = max(first_day, self.opened)
+        end = min(last_day, self.closed) if self.closed is not None else last_day
+        return max((end - start).days + 1, 0)
+
     def is_comparable_in(self, month: str) -> bool:
         """True when the store was open both in this month and in the same month a year earlier."""
         return self.is_open_in(month) and self.is_open_in(year_before(month))

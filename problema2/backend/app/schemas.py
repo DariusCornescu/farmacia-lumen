@@ -339,3 +339,326 @@ class AgeByCounty(BaseModel):
     # Share of all members with a known age per group, the reference for `diff_pp`.
     network_shares: list[float | None]
     rows: list[CountyAgeRow]
+
+
+# --- Analyses: stock ---
+
+StockStatus = Literal["lipsa", "putin", "bine", "mult"]
+
+
+class StockStatusCounts(BaseModel):
+    lipsa: int
+    putin: int
+    bine: int
+    mult: int
+
+
+class StockStoreRow(BaseModel):
+    store: NamedRef
+    store_status: StoreStatus
+    # Stock at the end of the data; None for a closed store, which has no stock left.
+    counts: StockStatusCounts | None
+    median_cover_days: float | None
+    # Days a product opened with no stock and sold nothing, summed over products, in the period.
+    out_of_stock_days: int
+    out_of_stock_pct: float | None
+
+
+class StockStores(BaseModel):
+    scope: ScopeInfo
+    period: PeriodInfo
+    as_of: str
+    safety_days: int
+    total: StockStoreRow
+    rows: list[StockStoreRow]
+
+
+class StockProductRow(BaseModel):
+    store: NamedRef
+    product: str
+    subcategory: str
+    stock: int
+    per_day: float
+    cover_days: float | None
+    out_of_stock_days: int
+    season_index: float
+    demand_per_day: float
+    cycle_days: float
+    cycle_is_store_median: bool
+    recommended: int
+    status: StockStatus
+
+
+class StockProducts(BaseModel):
+    scope: ScopeInfo
+    period: PeriodInfo
+    category: NamedRef | None
+    as_of: str
+    # Month the seasonal index looks ahead to, 'YYYY-MM'.
+    season_month: str
+    safety_days: int
+    counts: StockStatusCounts
+    statuses: list[StockStatus]
+    page: int
+    pages: int
+    page_size: int
+    total_rows: int
+    rows: list[StockProductRow]
+
+
+# --- Analyses: stores ---
+
+
+class StoreProductivityRow(BaseModel):
+    store: NamedRef
+    store_status: StoreStatus
+    sqm: int | None
+    staff: int | None
+    # Months the store was open in the period (calendar days / 30.4375); 0 when closed all period.
+    active_months: float
+    revenue: float
+    revenue_per_month: float | None
+    per_sqm: float | None
+    per_staff: float | None
+    # Place among the network stores open in the period, 1 = highest.
+    rank_sqm: int | None
+    rank_staff: int | None
+
+
+class StoreProductivity(BaseModel):
+    scope: ScopeInfo
+    period: PeriodInfo
+    network_median_per_sqm: float | None
+    network_median_per_staff: float | None
+    ranked_stores: int
+    rows: list[StoreProductivityRow]
+
+
+# --- Analyses: products ---
+
+
+class PriceBand(BaseModel):
+    label: str
+    low: float
+    # None for the open-ended top band.
+    high: float | None
+
+
+class PricedProduct(BaseModel):
+    name: str
+    price: float
+
+
+class CategoryPrices(BaseModel):
+    category: NamedRef
+    # Products per price band, cheapest first, in the order of `bands`.
+    bands: list[list[PricedProduct]]
+    products: int
+    min_price: float
+    median_price: float
+    max_price: float
+    median_change_pct: float | None
+
+
+class CategoryProfit(BaseModel):
+    category: NamedRef
+    revenue: float
+    profit: float
+    margin_pct: float | None
+
+
+class CategoryMarginSeries(BaseModel):
+    category: NamedRef
+    # Margin per month in the order of `months`; None in a month without sales.
+    values: list[float | None]
+
+
+class ProductsAnalysis(BaseModel):
+    scope: ScopeInfo
+    period: PeriodInfo
+    # Shelf prices are the same in every store: in force on `prices_as_of`,
+    # compared with `prices_compared_with`.
+    prices_as_of: str
+    prices_compared_with: str
+    bands: list[PriceBand]
+    prices: list[CategoryPrices]
+    profit: list[CategoryProfit]
+    months: list[str]
+    margin: list[CategoryMarginSeries]
+
+
+# --- Analyses: basket ---
+
+
+class ReceiptSizesInfo(BaseModel):
+    # Receipts with at least one sale line; receipts holding only returns are left out.
+    receipts: int
+    single: int
+    single_pct: float | None
+    avg_value: float
+    avg_single: float
+    avg_multi: float
+
+
+class SubcategoryAloneRow(BaseModel):
+    subcategory: str
+    receipts: int
+    single_receipts: int
+    # Share of the receipts holding the subcategory where it is the only line.
+    alone_pct: float | None
+
+
+class ProductPairRow(BaseModel):
+    a: str
+    b: str
+    together: int
+    expected: float
+    lift: float
+
+
+class BasketAnalysis(BaseModel):
+    scope: ScopeInfo
+    period: PeriodInfo
+    receipts: ReceiptSizesInfo
+    subcategories: list[SubcategoryAloneRow]
+    # Pairs are always counted on the whole network.
+    pairs_scope: Literal["country"]
+    pair_baskets: int
+    pair_min_together: int
+    pairs: list[ProductPairRow]
+
+
+# --- Analyses: season ---
+
+
+class EventUplift(BaseModel):
+    name: str
+    date: str
+    kind: str
+    # Ordinary days the event is compared with.
+    baseline_days: int
+    # Campaigns running during the four weeks around the event.
+    offers: list[str]
+    # Sales against ordinary days, in percent, in the order of `columns`.
+    before: list[float | None]
+    after: list[float | None]
+
+
+class CategoryRevenueSeries(BaseModel):
+    category: NamedRef
+    values: list[float | None]
+
+
+class SeasonMarker(BaseModel):
+    month: str
+    name: str
+
+
+class SeasonAnalysis(BaseModel):
+    scope: ScopeInfo
+    period: PeriodInfo
+    window_days: int
+    # 'total' first, then the main categories by name.
+    columns: list[str]
+    events: list[EventUplift]
+    months: list[str]
+    revenue: list[CategoryRevenueSeries]
+    markers: list[SeasonMarker]
+
+
+# --- Analyses: promotions ---
+
+
+class MeasureChange(BaseModel):
+    actual: float
+    # What the same days would have brought in ordinary weeks.
+    expected: float
+    change_pct: float | None
+
+
+class CampaignResult(BaseModel):
+    name: str
+    kind: str
+    value: float
+    start: str
+    end: str
+    products: int
+    # Ordinary days the campaign is compared with.
+    baseline_days: int
+    units: MeasureChange
+    revenue: MeasureChange
+    profit: MeasureChange
+    margin_pct: float | None
+    usual_margin_pct: float | None
+
+
+class PromotionsAnalysis(BaseModel):
+    scope: ScopeInfo
+    period: PeriodInfo
+    baseline_weeks: int
+    campaigns: list[CampaignResult]
+
+
+# --- Customers: inactive members, card use, enrolments ---
+
+
+class InactiveGroup(BaseModel):
+    label: str
+    inactive: int
+    members: int
+    inactive_pct: float | None
+    # Set for a county whose stores have all closed: its members had nowhere left to buy.
+    note: str | None = None
+
+
+class InactiveMembers(BaseModel):
+    county: NamedRef | None
+    as_of: str
+    # Members whose last purchase is before this day are inactive.
+    cutoff: str
+    inactive_days: int
+    members_with_purchase: int
+    never_bought: int
+    inactive: int
+    inactive_pct: float | None
+    inactive_one_visit: int
+    # The share without the counties whose stores have all closed; None when there is no such county.
+    inactive_pct_open_counties: float | None
+    closed_counties: list[str]
+    by_age: list[InactiveGroup]
+    # Empty for a single county.
+    by_county: list[InactiveGroup]
+
+
+class CardMonthShare(BaseModel):
+    month: str
+    receipts_pct: float | None
+    revenue_pct: float | None
+
+
+class CardStoreShare(BaseModel):
+    store: NamedRef
+    receipts: int
+    receipts_pct: float | None
+
+
+class CardSplit(BaseModel):
+    county: NamedRef | None
+    period: PeriodInfo
+    receipts_pct: float | None
+    revenue_pct: float | None
+    basket_card: float | None
+    basket_without: float | None
+    monthly: list[CardMonthShare]
+    by_store: list[CardStoreShare]
+
+
+class Enrollments(BaseModel):
+    county: NamedRef | None
+    period: PeriodInfo
+    months: list[str]
+    values: list[int]
+    total: int
+    # The same months a year earlier: members enrolled since 2019, so it is always there.
+    previous_total: int
+    change_pct: float | None

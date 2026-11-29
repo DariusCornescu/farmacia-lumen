@@ -108,3 +108,26 @@ def product_totals(
         params,
     ).fetchall()
     return [ProductTotal(*row) for row in rows]
+
+
+@dataclass(frozen=True)
+class CategoryMonth:
+    category_id: int
+    category: str
+    month: str
+    revenue: float
+    profit: float
+
+
+def category_month_totals(
+    conn: sqlite3.Connection, store_ids: tuple[int, ...], months: tuple[str, ...]
+) -> list[CategoryMonth]:
+    """Revenue and profit per main category and month."""
+    rows = conn.execute(
+        f"""SELECT pc.category_id, pc.category, s.month, SUM(s.revenue), SUM(s.profit)
+            FROM agg_sales s JOIN v_product_category pc ON pc.product_id = s.product_id
+            WHERE s.store_id IN ({placeholders(store_ids)}) AND s.month IN ({placeholders(months)})
+            GROUP BY 1, 2, 3""",
+        (*store_ids, *months),
+    ).fetchall()
+    return [CategoryMonth(*row) for row in rows]

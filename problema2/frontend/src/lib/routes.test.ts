@@ -23,6 +23,17 @@ describe("pagePath", () => {
     expect(pagePath("clienti", store, countyOfStore)).toBe("/clienti/judet/cluj");
     expect(pagePath("clienti", { level: "store", store: "necunoscut" }, countyOfStore)).toBe("/clienti");
   });
+
+  it("keeps the section of the analyses page in the address", () => {
+    expect(pagePath("analize", COUNTRY)).toBe("/analize/stoc");
+    expect(pagePath("analize/stoc", { level: "county", county: "cluj" })).toBe("/analize/stoc/judet/cluj");
+    expect(pagePath("analize/stoc", { level: "store", store: "titan" })).toBe("/analize/stoc/farmacie/titan");
+    expect(pagePath("analize/farmacii", COUNTRY)).toBe("/analize/farmacii");
+    expect(pagePath("analize/produse", COUNTRY)).toBe("/analize/produse");
+    expect(pagePath("analize/cos", COUNTRY)).toBe("/analize/cos");
+    expect(pagePath("analize/sezon", COUNTRY)).toBe("/analize/sezon");
+    expect(pagePath("analize/promotii", COUNTRY)).toBe("/analize/promotii");
+  });
 });
 
 describe("period in the URL", () => {

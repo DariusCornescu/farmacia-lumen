@@ -1,0 +1,92 @@
+.wrapper {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.grid {
+  stroke: var(--color-border);
+  stroke-width: 1;
+  stroke-dasharray: 2 4;
+}
+
+.gridLabel {
+  fill: var(--color-text-muted);
+  text-anchor: end;
+}
+
+.line {
+  fill: none;
+  stroke-width: 2.25;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.cursor {
+  stroke: var(--color-text-muted);
+  stroke-width: 1;
+}
+
+.point {
+  stroke: var(--color-surface);
+  stroke-width: 1.5;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--font-size-sm);
+}
+
+.legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.swatch {
+  width: 14px;
+  height: 4px;
+  border-radius: 2px;
+}
+
+/* Six series colors from the tokens; strokes for lines, fills for points and swatches. */
+.line[data-series="0"] { stroke: var(--series-1); }
+.line[data-series="1"] { stroke: var(--series-2); }
+.line[data-series="2"] { stroke: var(--series-3); }
+.line[data-series="3"] { stroke: var(--series-4); }
+.line[data-series="4"] { stroke: var(--series-5); }
+.line[data-series="5"] { stroke: var(--series-6); }
+
+.point[data-series="0"],
+.swatch[data-series="0"] { fill: var(--series-1); background: var(--series-1); }
+.point[data-series="1"],
+.swatch[data-series="1"] { fill: var(--series-2); background: var(--series-2); }
+.point[data-series="2"],
+.swatch[data-series="2"] { fill: var(--series-3); background: var(--series-3); }
+.point[data-series="3"],
+.swatch[data-series="3"] { fill: var(--series-4); background: var(--series-4); }
+.point[data-series="4"],
+.swatch[data-series="4"] { fill: var(--series-5); background: var(--series-5); }
+.point[data-series="5"],
+.swatch[data-series="5"] { fill: var(--series-6); background: var(--series-6); }
+
+/* A month marker: a dashed line with a numbered badge on top. */
+.marker line {
+  stroke: var(--color-text-muted);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.marker circle {
+  fill: var(--color-text);
+}
+
+.marker text {
+  fill: var(--color-surface);
+  font-weight: 700;
+  text-anchor: middle;
+}

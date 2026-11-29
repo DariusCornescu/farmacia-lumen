@@ -266,3 +266,306 @@ export interface AgeByCounty {
   network_shares: (number | null)[];
   rows: CountyAgeRow[];
 }
+
+// --- Analyses: stock ---
+
+export type StockStatus = "lipsa" | "putin" | "bine" | "mult";
+
+export type StockStatusCounts = Record<StockStatus, number>;
+
+export interface StockStoreRow {
+  store: NamedRef;
+  store_status: StoreStatus;
+  /** Stock at the end of the data; null for a closed store. */
+  counts: StockStatusCounts | null;
+  median_cover_days: number | null;
+  /** Days a product opened with no stock and sold nothing, summed over products, in the period. */
+  out_of_stock_days: number;
+  out_of_stock_pct: number | null;
+}
+
+export interface StockStores {
+  scope: ScopeInfo;
+  period: PeriodInfo;
+  as_of: string;
+  safety_days: number;
+  total: StockStoreRow;
+  rows: StockStoreRow[];
+}
+
+export interface StockProductRow {
+  store: NamedRef;
+  product: string;
+  subcategory: string;
+  stock: number;
+  per_day: number;
+  cover_days: number | null;
+  out_of_stock_days: number;
+  season_index: number;
+  demand_per_day: number;
+  cycle_days: number;
+  cycle_is_store_median: boolean;
+  recommended: number;
+  status: StockStatus;
+}
+
+export interface StockProducts {
+  scope: ScopeInfo;
+  period: PeriodInfo;
+  category: NamedRef | null;
+  as_of: string;
+  season_month: string;
+  safety_days: number;
+  counts: StockStatusCounts;
+  statuses: StockStatus[];
+  page: number;
+  pages: number;
+  page_size: number;
+  total_rows: number;
+  rows: StockProductRow[];
+}
+
+// --- Analyses: stores ---
+
+export interface StoreProductivityRow {
+  store: NamedRef;
+  store_status: StoreStatus;
+  sqm: number | null;
+  staff: number | null;
+  /** Months the store was open in the period; 0 when closed all period. */
+  active_months: number;
+  revenue: number;
+  revenue_per_month: number | null;
+  per_sqm: number | null;
+  per_staff: number | null;
+  /** Place among the network stores open in the period, 1 = highest. */
+  rank_sqm: number | null;
+  rank_staff: number | null;
+}
+
+export interface StoreProductivity {
+  scope: ScopeInfo;
+  period: PeriodInfo;
+  network_median_per_sqm: number | null;
+  network_median_per_staff: number | null;
+  ranked_stores: number;
+  rows: StoreProductivityRow[];
+}
+
+// --- Analyses: products ---
+
+export interface PriceBand {
+  label: string;
+  low: number;
+  /** null for the open-ended top band. */
+  high: number | null;
+}
+
+export interface PricedProduct {
+  name: string;
+  price: number;
+}
+
+export interface CategoryPrices {
+  category: NamedRef;
+  /** Products per price band, cheapest first, in the order of `bands`. */
+  bands: PricedProduct[][];
+  products: number;
+  min_price: number;
+  median_price: number;
+  max_price: number;
+  median_change_pct: number | null;
+}
+
+export interface CategoryProfit {
+  category: NamedRef;
+  revenue: number;
+  profit: number;
+  margin_pct: number | null;
+}
+
+export interface CategoryMarginSeries {
+  category: NamedRef;
+  values: (number | null)[];
+}
+
+export interface ProductsAnalysis {
+  scope: ScopeInfo;
+  period: PeriodInfo;
+  prices_as_of: string;
+  prices_compared_with: string;
+  bands: PriceBand[];
+  prices: CategoryPrices[];
+  profit: CategoryProfit[];
+  months: string[];
+  margin: CategoryMarginSeries[];
+}
+
+// --- Analyses: basket ---
+
+export interface ReceiptSizesInfo {
+  /** Receipts with at least one sale line; receipts holding only returns are left out. */
+  receipts: number;
+  single: number;
+  single_pct: number | null;
+  avg_value: number;
+  avg_single: number;
+  avg_multi: number;
+}
+
+export interface SubcategoryAloneRow {
+  subcategory: string;
+  receipts: number;
+  single_receipts: number;
+  /** Share of the receipts holding the subcategory where it is the only line. */
+  alone_pct: number | null;
+}
+
+export interface ProductPairRow {
+  a: string;
+  b: string;
+  together: number;
+  expected: number;
+  lift: number;
+}
+
+export interface BasketAnalysis {
+  scope: ScopeInfo;
+  period: PeriodInfo;
+  receipts: ReceiptSizesInfo;
+  subcategories: SubcategoryAloneRow[];
+  /** Pairs are always counted on the whole network. */
+  pairs_scope: "country";
+  pair_baskets: number;
+  pair_min_together: number;
+  pairs: ProductPairRow[];
+}
+
+// --- Analyses: season ---
+
+export interface EventUplift {
+  name: string;
+  date: string;
+  kind: string;
+  /** Ordinary days the event is compared with. */
+  baseline_days: number;
+  /** Campaigns running during the four weeks around the event. */
+  offers: string[];
+  /** Sales against ordinary days, in percent, in the order of `columns`. */
+  before: (number | null)[];
+  after: (number | null)[];
+}
+
+export interface CategoryRevenueSeries {
+  category: NamedRef;
+  values: (number | null)[];
+}
+
+export interface SeasonMarker {
+  month: string;
+  name: string;
+}
+
+export interface SeasonAnalysis {
+  scope: ScopeInfo;
+  period: PeriodInfo;
+  window_days: number;
+  /** "total" first, then the main categories. */
+  columns: string[];
+  events: EventUplift[];
+  months: string[];
+  revenue: CategoryRevenueSeries[];
+  markers: SeasonMarker[];
+}
+
+// --- Analyses: promotions ---
+
+export interface MeasureChange {
+  actual: number;
+  /** What the same days would have brought in ordinary weeks. */
+  expected: number;
+  change_pct: number | null;
+}
+
+export interface CampaignResult {
+  name: string;
+  kind: string;
+  value: number;
+  start: string;
+  end: string;
+  products: number;
+  baseline_days: number;
+  units: MeasureChange;
+  revenue: MeasureChange;
+  profit: MeasureChange;
+  margin_pct: number | null;
+  usual_margin_pct: number | null;
+}
+
+export interface PromotionsAnalysis {
+  scope: ScopeInfo;
+  period: PeriodInfo;
+  baseline_weeks: number;
+  campaigns: CampaignResult[];
+}
+
+// --- Customers: inactive members, card use, enrolments ---
+
+export interface InactiveGroup {
+  label: string;
+  inactive: number;
+  members: number;
+  inactive_pct: number | null;
+  /** Set for a county whose stores have all closed. */
+  note?: string | null;
+}
+
+export interface InactiveMembers {
+  county: NamedRef | null;
+  as_of: string;
+  cutoff: string;
+  inactive_days: number;
+  members_with_purchase: number;
+  never_bought: number;
+  inactive: number;
+  inactive_pct: number | null;
+  inactive_one_visit: number;
+  /** The share without the counties whose stores have all closed. */
+  inactive_pct_open_counties: number | null;
+  closed_counties: string[];
+  by_age: InactiveGroup[];
+  by_county: InactiveGroup[];
+}
+
+export interface CardMonthShare {
+  month: string;
+  receipts_pct: number | null;
+  revenue_pct: number | null;
+}
+
+export interface CardStoreShare {
+  store: NamedRef;
+  receipts: number;
+  receipts_pct: number | null;
+}
+
+export interface CardSplit {
+  county: NamedRef | null;
+  period: PeriodInfo;
+  receipts_pct: number | null;
+  revenue_pct: number | null;
+  basket_card: number | null;
+  basket_without: number | null;
+  monthly: CardMonthShare[];
+  by_store: CardStoreShare[];
+}
+
+export interface Enrollments {
+  county: NamedRef | null;
+  period: PeriodInfo;
+  months: string[];
+  values: number[];
+  total: number;
+  previous_total: number;
+  change_pct: number | null;
+}

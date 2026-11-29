@@ -1,6 +1,6 @@
-import type { Meta, NamedRef } from "../../api/types";
-import { COUNTRY, type Scope } from "../../lib/routes";
-import type { ResolvedScope } from "../../state/useScope";
+import type { Meta, NamedRef } from "../api/types";
+import { COUNTRY, type Scope } from "../lib/routes";
+import type { ResolvedScope } from "../state/useScope";
 import styles from "./ScopeSteps.module.css";
 
 interface Props {
@@ -11,13 +11,23 @@ interface Props {
   onCategoryChange: (slug: string | null) => void;
   /** Clears the scope and the category in one step. */
   onReset: () => void;
+  /** False where a view does not split by category. */
+  showCategory?: boolean;
 }
 
 const ALL = "";
 const STATUS_NOTE = { closed: " (închisă)", new: " (deschisă recent)", open: "" } as const;
 
-/** Filters of the charts page, chosen in order: county, then a store of that county, then category. */
-export function ScopeSteps({ meta, resolved, category, onScopeChange, onCategoryChange, onReset }: Props) {
+/** Scope filters chosen in order: county, then a store of that county, then category. */
+export function ScopeSteps({
+  meta,
+  resolved,
+  category,
+  onScopeChange,
+  onCategoryChange,
+  onReset,
+  showCategory = true,
+}: Props) {
   const county = resolved.county;
   const storesInCounty = county ? meta.stores.filter((store) => store.county_slug === county.slug) : [];
   const filtered = resolved.scope.level !== "country" || category !== null;
@@ -59,17 +69,19 @@ export function ScopeSteps({ meta, resolved, category, onScopeChange, onCategory
         </select>
       </label>
 
-      <label className={styles.step}>
-        <span className={styles.caption}>Categorie</span>
-        <select value={category?.slug ?? ALL} onChange={(event) => onCategoryChange(event.target.value || null)}>
-          <option value={ALL}>Toate categoriile</option>
-          {meta.categories.map((item) => (
-            <option key={item.slug} value={item.slug}>
-              {item.name}
-            </option>
-          ))}
-        </select>
-      </label>
+      {showCategory && (
+        <label className={styles.step}>
+          <span className={styles.caption}>Categorie</span>
+          <select value={category?.slug ?? ALL} onChange={(event) => onCategoryChange(event.target.value || null)}>
+            <option value={ALL}>Toate categoriile</option>
+            {meta.categories.map((item) => (
+              <option key={item.slug} value={item.slug}>
+                {item.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
 
       {filtered && (
         <button type="button" className={styles.reset} onClick={onReset}>

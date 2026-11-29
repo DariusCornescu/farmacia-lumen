@@ -6,6 +6,7 @@ import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { useAppMeta } from "../../state/MetaContext";
 import { usePeriod } from "../../state/usePeriod";
 import { useScope } from "../../state/useScope";
+import { CardSplitCard, EnrollmentsCard, InactiveCard } from "./ActivityCards";
 import { AgeByCountyCard, AgeCategoryCard, AgeGroupsCard, CustomerKpis } from "./CustomerCards";
 import styles from "./CustomersPage.module.css";
 
@@ -35,6 +36,11 @@ export function CustomersPage() {
         <AgeGroupsCard county={county} />
         <AgeCategoryCard county={county} months={period.length} />
       </div>
+      <div className={styles.pair}>
+        <CardSplitCard county={county} months={period.length} />
+        <InactiveCard county={county} />
+      </div>
+      <EnrollmentsCard county={county} months={period.length} />
       {!county && <AgeByCountyCard search={location.search} onSelectCounty={openCounty} />}
     </PageShell>
   );

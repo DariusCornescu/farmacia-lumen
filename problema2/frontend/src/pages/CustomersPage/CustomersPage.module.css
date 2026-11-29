@@ -5,6 +5,13 @@
   align-items: start;
 }
 
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-5);
+  align-items: start;
+}
+
 .back {
   justify-self: start;
   padding: var(--space-2) var(--space-3);
@@ -24,7 +31,8 @@
 }
 
 @media (max-width: 1000px) {
-  .columns {
+  .columns,
+  .pair {
     grid-template-columns: minmax(0, 1fr);
   }
 }

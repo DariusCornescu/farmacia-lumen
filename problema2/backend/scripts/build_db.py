@@ -3,7 +3,7 @@
 Steps, each skipped when already done:
 1. extract the SQL dump from the archive and load it,
 2. add indexes,
-3. build the aggregate tables the API queries.
+3. build the aggregate tables the API queries, including the stock history.
 
 Run from problema2/backend:  python -m scripts.build_db [--force]
 """
@@ -14,6 +14,7 @@ import tarfile
 from pathlib import Path
 
 from app.config import ARCHIVE_PATH, DATA_DIR, DB_PATH, DUMP_NAME
+from scripts.stock_tables import build_stock_tables
 
 INDEXES = (
     "CREATE INDEX IF NOT EXISTS ix_vanzari_bon ON vanzari(id_bon)",
@@ -66,11 +67,85 @@ AGGREGATES = {
         JOIN v_product_category pc ON pc.product_id = v.id_produs
         GROUP BY 1, 2, 3, 4
     """,
+    "agg_sales_daily": """
+        CREATE TABLE agg_sales_daily AS
+        SELECT b.id_magazin AS store_id, date(b.cand) AS day, pc.category_id,
+               SUM(v.valoare_fara_tva) AS revenue
+        FROM vanzari v JOIN bonuri b ON b.id = v.id_bon
+        JOIN v_product_category pc ON pc.product_id = v.id_produs
+        GROUP BY 1, 2, 3
+    """,
+    # Daily sales of the products that were ever on a campaign, to compare campaigns with ordinary weeks.
+    "agg_offer_products_daily": """
+        CREATE TABLE agg_offer_products_daily AS
+        SELECT b.id_magazin AS store_id, date(b.cand) AS day, v.id_produs AS product_id,
+               SUM(v.cantitate) AS units, SUM(v.valoare_fara_tva) AS revenue, SUM(v.profit) AS profit
+        FROM vanzari v JOIN bonuri b ON b.id = v.id_bon
+        WHERE v.id_produs IN (SELECT id_produs FROM oferte_produse)
+        GROUP BY 1, 2, 3
+    """,
+    "agg_member_visits": """
+        CREATE TABLE agg_member_visits AS
+        SELECT id_client AS client_id, MAX(date(cand)) AS last_day, COUNT(*) AS visits
+        FROM bonuri WHERE id_client IS NOT NULL GROUP BY 1
+    """,
+    # Receipt sizes count sale lines only (positive quantity); receipts holding only returns are left out.
+    "agg_basket_receipts": """
+        CREATE TABLE agg_basket_receipts AS
+        SELECT b.id_magazin AS store_id, substr(b.cand, 1, 7) AS month,
+               COUNT(*) AS receipts, SUM(r.lines = 1) AS single,
+               SUM(r.value) AS value, SUM(CASE WHEN r.lines = 1 THEN r.value ELSE 0 END) AS single_value
+        FROM (SELECT id_bon, COUNT(*) AS lines, SUM(valoare_fara_tva) AS value
+              FROM vanzari WHERE cantitate > 0 GROUP BY id_bon) r
+        JOIN bonuri b ON b.id = r.id_bon
+        GROUP BY 1, 2
+    """,
+    "agg_basket_subcategory": """
+        CREATE TABLE agg_basket_subcategory AS
+        WITH lines AS (SELECT v.id_bon, pc.subcategory FROM vanzari v
+                       JOIN v_product_category pc ON pc.product_id = v.id_produs WHERE v.cantitate > 0),
+             sizes AS (SELECT id_bon, COUNT(*) AS lines FROM lines GROUP BY id_bon)
+        SELECT b.id_magazin AS store_id, substr(b.cand, 1, 7) AS month, l.subcategory,
+               COUNT(DISTINCT l.id_bon) AS receipts,
+               COUNT(DISTINCT CASE WHEN s.lines = 1 THEN l.id_bon END) AS single_receipts
+        FROM lines l JOIN sizes s ON s.id_bon = l.id_bon JOIN bonuri b ON b.id = l.id_bon
+        GROUP BY 1, 2, 3
+    """,
+    # Pairs are counted on the whole network, per month, over receipts with two or more different products.
+    "agg_basket_months": """
+        CREATE TABLE agg_basket_months AS
+        WITH items AS (SELECT DISTINCT id_bon, id_produs FROM vanzari WHERE cantitate > 0),
+             multi AS (SELECT id_bon FROM items GROUP BY id_bon HAVING COUNT(*) >= 2),
+             basket AS (SELECT i.id_bon, i.id_produs, substr(b.cand, 1, 7) AS month
+                        FROM items i JOIN multi m ON m.id_bon = i.id_bon JOIN bonuri b ON b.id = i.id_bon)
+        SELECT month, COUNT(DISTINCT id_bon) AS baskets FROM basket GROUP BY 1
+    """,
+    "agg_basket_products": """
+        CREATE TABLE agg_basket_products AS
+        WITH items AS (SELECT DISTINCT id_bon, id_produs FROM vanzari WHERE cantitate > 0),
+             multi AS (SELECT id_bon FROM items GROUP BY id_bon HAVING COUNT(*) >= 2),
+             basket AS (SELECT i.id_bon, i.id_produs, substr(b.cand, 1, 7) AS month
+                        FROM items i JOIN multi m ON m.id_bon = i.id_bon JOIN bonuri b ON b.id = i.id_bon)
+        SELECT month, id_produs AS product_id, COUNT(*) AS baskets FROM basket GROUP BY 1, 2
+    """,
+    "agg_basket_pairs": """
+        CREATE TABLE agg_basket_pairs AS
+        WITH items AS (SELECT DISTINCT id_bon, id_produs FROM vanzari WHERE cantitate > 0),
+             multi AS (SELECT id_bon FROM items GROUP BY id_bon HAVING COUNT(*) >= 2),
+             basket AS (SELECT i.id_bon, i.id_produs, substr(b.cand, 1, 7) AS month
+                        FROM items i JOIN multi m ON m.id_bon = i.id_bon JOIN bonuri b ON b.id = i.id_bon)
+        SELECT a.month, a.id_produs AS product_a, b.id_produs AS product_b, COUNT(*) AS together
+        FROM basket a JOIN basket b ON a.id_bon = b.id_bon AND a.id_produs < b.id_produs
+        GROUP BY 1, 2, 3
+    """,
 }
 
 AGGREGATE_INDEXES = (
     "CREATE INDEX IF NOT EXISTS ix_agg_sales_store_month ON agg_sales(store_id, month)",
     "CREATE INDEX IF NOT EXISTS ix_agg_sales_product ON agg_sales(product_id)",
+    "CREATE INDEX IF NOT EXISTS ix_agg_stock_month_store ON agg_stock_month(store_id, month)",
+    "CREATE INDEX IF NOT EXISTS ix_agg_sales_daily_store ON agg_sales_daily(store_id)",
+    "CREATE INDEX IF NOT EXISTS ix_agg_offer_products_daily ON agg_offer_products_daily(product_id, day)",
 )
 
 
@@ -99,6 +174,9 @@ def build_aggregates(conn: sqlite3.Connection) -> None:
     for name, statement in AGGREGATES.items():
         if not table_exists(conn, name):
             conn.execute(statement)
+    # Stock history is rebuilt day by day in Python, so it has its own builder.
+    if not table_exists(conn, "agg_stock_month"):
+        build_stock_tables(conn)
     for statement in AGGREGATE_INDEXES:
         conn.execute(statement)
     conn.commit()

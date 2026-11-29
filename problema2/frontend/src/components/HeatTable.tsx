@@ -1,5 +1,5 @@
-import { formatPct } from "../../lib/format";
-import { shareTint } from "./customersView";
+import { formatPct } from "../lib/format";
+import { shareTint } from "./heatTint";
 import styles from "./HeatTable.module.css";
 
 export interface HeatRow {

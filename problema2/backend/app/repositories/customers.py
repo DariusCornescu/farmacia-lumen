@@ -49,3 +49,69 @@ def spend_by_birth_year(
         (*months, *county_params),
     ).fetchall()
     return [CustomerSpend(*row) for row in rows]
+
+
+@dataclass(frozen=True)
+class MemberVisits:
+    county: str
+    birth_year: int | None
+    last_day: str
+    visits: int
+
+
+@dataclass(frozen=True)
+class CardMonth:
+    store_id: int
+    month: str
+    has_card: bool
+    value: float
+
+
+def member_visits(conn: sqlite3.Connection, county: str | None = None) -> list[MemberVisits]:
+    """Members who bought at least once, with their last purchase day and number of receipts."""
+    county_filter, params = ("WHERE c.judet = ?", (county,)) if county else ("", ())
+    rows = conn.execute(
+        f"""SELECT c.judet, c.an_nasterii, v.last_day, v.visits
+            FROM agg_member_visits v JOIN clienti c ON c.id = v.client_id {county_filter}""",
+        params,
+    ).fetchall()
+    return [MemberVisits(*row) for row in rows]
+
+
+def enrollments_by_month(
+    conn: sqlite3.Connection, months: tuple[str, ...], county: str | None = None
+) -> dict[str, int]:
+    """New members per month of enrolment."""
+    county_filter, county_params = ("AND judet = ?", (county,)) if county else ("", ())
+    rows = conn.execute(
+        f"""SELECT substr(inscris_la, 1, 7), COUNT(*) FROM clienti
+            WHERE substr(inscris_la, 1, 7) IN ({placeholders(months)}) {county_filter} GROUP BY 1""",
+        (*months, *county_params),
+    ).fetchall()
+    return dict(rows)
+
+
+def card_receipts(
+    conn: sqlite3.Connection, store_ids: tuple[int, ...], months: tuple[str, ...]
+) -> list[CardMonth]:
+    """Receipts per store and month, with and without a loyalty card."""
+    rows = conn.execute(
+        f"""SELECT store_id, month, has_card, SUM(receipts) FROM agg_receipts
+            WHERE store_id IN ({placeholders(store_ids)}) AND month IN ({placeholders(months)})
+            GROUP BY 1, 2, 3""",
+        (*store_ids, *months),
+    ).fetchall()
+    return [CardMonth(row[0], row[1], bool(row[2]), row[3]) for row in rows]
+
+
+def card_revenue(
+    conn: sqlite3.Connection, store_ids: tuple[int, ...], months: tuple[str, ...]
+) -> list[CardMonth]:
+    """Net revenue per store and month, with and without a loyalty card."""
+    rows = conn.execute(
+        f"""SELECT store_id, month, has_card, SUM(revenue) FROM agg_sales
+            WHERE store_id IN ({placeholders(store_ids)}) AND month IN ({placeholders(months)})
+            GROUP BY 1, 2, 3""",
+        (*store_ids, *months),
+    ).fetchall()
+    return [CardMonth(row[0], row[1], bool(row[2]), row[3]) for row in rows]
