@@ -2,6 +2,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 
 import { PageShell } from "../../components/PageShell";
 import { COUNTRY, pagePath } from "../../lib/routes";
+import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { useAppMeta } from "../../state/MetaContext";
 import { usePeriod } from "../../state/usePeriod";
 import { useScope } from "../../state/useScope";
@@ -15,6 +16,8 @@ export function CustomersPage() {
   const { period } = usePeriod(meta);
   const location = useLocation();
   const navigate = useNavigate();
+
+  useDocumentTitle("Clienți", resolved.county?.name);
 
   const county = resolved.county?.slug ?? null;
   const openCounty = (slug: string) =>

@@ -6,6 +6,7 @@ import { UnknownScope } from "../../components/PageShell";
 import { SegmentedControl } from "../../components/SegmentedControl";
 import { StatusMessage } from "../../components/StatusMessage";
 import { MEASURES } from "../../lib/measure";
+import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { COUNTRY, pagePath, type Scope } from "../../lib/routes";
 import { useAppMeta } from "../../state/MetaContext";
 import { useMeasure } from "../../state/useMeasure";
@@ -27,6 +28,8 @@ export function MapPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const [highlightedCounty, setHighlightedCounty] = useState<string | null>(null);
+
+  useDocumentTitle("Hartă", resolved.store?.name ?? resolved.county?.name);
 
   const map = useMap(period.length, measure);
   const summary = useSummary(resolved.scope, period.length, measure);

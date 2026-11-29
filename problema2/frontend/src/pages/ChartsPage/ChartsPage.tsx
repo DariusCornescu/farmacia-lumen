@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { PageShell } from "../../components/PageShell";
 import { ScopeKpis } from "../../components/ScopeKpis";
 import { COUNTRY, pagePath, type Scope } from "../../lib/routes";
+import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { useAppMeta } from "../../state/MetaContext";
 import { CATEGORY_PARAM, useCategory } from "../../state/useCategory";
 import { usePeriod } from "../../state/usePeriod";
@@ -21,6 +22,8 @@ export function ChartsPage() {
   const { category, setCategory } = useCategory(meta);
   const location = useLocation();
   const navigate = useNavigate();
+
+  useDocumentTitle("Grafice", resolved.store?.name ?? resolved.county?.name);
 
   const goTo = (scope: Scope) => navigate({ pathname: pagePath("grafice", scope), search: location.search });
   // One navigation clears both the scope and the category, so neither is left behind.
