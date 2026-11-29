@@ -5,12 +5,13 @@ import { useCustomers } from "../../api/hooks";
 import type { AgeByCounty, AgeCategoryMix, AgeGroups, AgeMixInsight, CustomerSummary } from "../../api/types";
 import { BarList } from "../../components/charts/BarList";
 import { DataCard } from "../../components/DataCard";
+import { HeatTable } from "../../components/HeatTable";
 import { formatInt, formatMonthRange, formatPct } from "../../lib/format";
 import { pagePath } from "../../lib/routes";
 import styles from "./CustomerCards.module.css";
 import { SegmentedControl } from "../../components/SegmentedControl";
-import { ageGroupRows, formatPoints, gapTint, largestGap, largestShare } from "./customersView";
-import { HeatTable } from "./HeatTable";
+import { gapTint } from "../../components/heatTint";
+import { ageGroupRows, formatPoints, largestGap, largestShare } from "./customersView";
 
 interface Filters {
   /** County slug, or null for the whole network. */
