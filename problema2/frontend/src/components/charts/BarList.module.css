@@ -17,11 +17,46 @@
   list-style: none;
 }
 
+/* Stacked rows: name and value on the first line, the bar underneath. */
 .row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "label value" "track track";
   gap: var(--space-1) var(--space-3);
   align-items: baseline;
+}
+
+.label {
+  grid-area: label;
+}
+
+.value {
+  grid-area: value;
+}
+
+.track {
+  grid-area: track;
+}
+
+/* Inline rows: name, bar and value share one line. */
+.wrapper[data-inline="true"] .list {
+  gap: var(--space-2);
+}
+
+.wrapper[data-inline="true"] .row {
+  grid-template-columns: minmax(6.5rem, 11rem) minmax(0, 1fr) minmax(3.5rem, auto);
+  grid-template-areas: "label track value";
+  align-items: center;
+}
+
+.wrapper[data-inline="true"] .value {
+  text-align: right;
+}
+
+@media (max-width: 520px) {
+  .wrapper[data-inline="true"] .row {
+    grid-template-columns: minmax(5rem, 7.5rem) minmax(0, 1fr) auto;
+  }
 }
 
 .label {
@@ -42,7 +77,6 @@
 }
 
 .track {
-  grid-column: 1 / -1;
   position: relative;
   height: 8px;
   border-radius: 4px;

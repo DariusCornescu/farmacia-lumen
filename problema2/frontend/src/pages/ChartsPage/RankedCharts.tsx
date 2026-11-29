@@ -33,8 +33,7 @@ export function CategoryChart({ filters }: { filters: ChartFilters }) {
   const rows: BarListRow[] = (data?.rows ?? []).map((row, index) => ({
     key: row.slug,
     label: row.name,
-    sublabel: `${formatPct(row.share_pct)} din total`,
-    valueText: metricText(metric, row),
+    valueText: `${metricText(metric, row)} · ${formatPct(row.share_pct)}`,
     widthPct: widths[index],
   }));
   const measureName = metric === "revenue" ? "Venit" : "Bucăți";
@@ -43,7 +42,7 @@ export function CategoryChart({ filters }: { filters: ChartFilters }) {
   return (
     <ChartCard
       title={title}
-      subtitle={filters.category ? `Subcategoriile din ${filters.category.name}` : "Toate categoriile principale"}
+      subtitle={`${filters.category ? `Subcategoriile din ${filters.category.name}` : "Toate categoriile principale"}, cu ponderea din total`}
       query={query}
       isEmpty={(loaded) => loaded.rows.every((row) => !row.revenue && !row.units)}
       controls={<SegmentedControl label="Măsură" options={METRIC_OPTIONS} value={metric} onChange={setMetric} />}

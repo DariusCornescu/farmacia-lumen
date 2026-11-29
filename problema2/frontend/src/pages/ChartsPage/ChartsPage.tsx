@@ -59,10 +59,10 @@ export function ChartsPage() {
         <MonthlyChart kind="margin" filters={filters} />
         <MonthlyChart kind="receipts" filters={filters} />
         <MonthlyChart kind="basket" filters={filters} />
+        <MonthlyChart kind="units" filters={filters} />
         <CategoryChart filters={filters} />
         <AttainmentChart filters={filters} />
         <TopProductsChart filters={filters} />
-        <MonthlyChart kind="units" filters={filters} />
       </div>
     </PageShell>
   );
