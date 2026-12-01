@@ -569,3 +569,7 @@ export interface Enrollments {
   previous_total: number;
   change_pct: number | null;
 }
+
+export interface AssistantAnswer {
+  answer: string;
+}
