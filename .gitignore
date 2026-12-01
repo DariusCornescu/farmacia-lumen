@@ -71,3 +71,6 @@ __pycache__/
 
 # TypeScript incremental build state
 *.tsbuildinfo
+
+# Python package metadata from editable installs
+*.egg-info/
