@@ -692,3 +692,36 @@ class AssistantQuestion(BaseModel):
 
 class AssistantAnswer(BaseModel):
     answer: str
+
+
+class ProductFigures(BaseModel):
+    name: str
+    category: str
+    revenue: float
+    units: int
+    profit: float
+    # Profit over net revenue, in percent.
+    margin_pct: float
+
+
+class ProductExtremes(BaseModel):
+    """The ends of the product rankings at a scope and period, for the assistant only.
+
+    Aggregates per product: no receipts, no customers. Each list holds a few products, so the
+    figures stay small while questions such as "best margin but weakest sales" can be answered.
+    Scope and period are those of the page it is sent with, so they are not repeated here.
+    """
+
+    # Products in the catalog, and how many of them sold at least once here.
+    catalog_products: int
+    products_sold: int
+    per_list: int
+    # Products whose net revenue is zero or less (returns) are left out of the margin lists.
+    highest_margin: list[ProductFigures]
+    lowest_margin: list[ProductFigures]
+    best_sellers: list[ProductFigures]
+    weakest_sellers: list[ProductFigures]
+    # Margin at or above the median, revenue in the bottom quarter; highest margin first.
+    high_margin_low_sales: list[ProductFigures]
+    # A few catalog products with no sale at all here.
+    not_sold: list[str]

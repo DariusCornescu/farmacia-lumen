@@ -64,6 +64,15 @@ def test_customers_context_has_the_activity_cards(conn, network, get):
     assert {"bonuri_cu_card", "inscrieri"} <= context.keys()
 
 
+@pytest.mark.parametrize("page, section", [("grafice", None), ("analize", "produse")])
+def test_product_pages_carry_the_product_extremes(conn, network, page, section):
+    """Where people ask about products, the ends of the product rankings come along."""
+    view = PageView(page, section, resolve_scope(network, "bihor", None), resolve_period(6))
+    extremes = json.loads(build_context(conn, view, network))["extreme_produse"]
+    assert extremes["high_margin_low_sales"]
+    assert len(extremes["highest_margin"]) == extremes["per_list"]
+
+
 def test_stock_list_is_shortened_and_says_so(conn, network):
     """Only the most urgent rows go in, with a note on how many there are in all."""
     view = PageView("analize", "stoc", resolve_scope(network, None, None), resolve_period(6))
