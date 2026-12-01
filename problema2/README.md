@@ -6,7 +6,8 @@ SQLite dump and a React frontend. See `ENUNT.md` for the assignment.
 ## Layout
 
 - `backend/` — FastAPI service that computes every figure the dashboard shows.
-- `frontend/` — React app with three pages: map, charts and customers.
+- `frontend/` — React app with four pages (map, charts, customers, analyses) and an assistant
+  that answers questions about the page on screen.
 - `data/` — local SQLite database, built from `problema2_database.sql.tar.gz`. Never committed.
 
 ## Backend
@@ -92,9 +93,83 @@ Implemented in `backend/app/domain/` and covered by tests:
   and in the same month a year earlier. This handles Deva (closed 2026-06-30) and Cluj Mărăști
   (opened 2026-03-16).
 
+## Assistant
+
+A question box on every page (`POST /api/assistant`). The backend collects the figures behind
+the page the person is looking at, at its level and period, and asks a headless `claude` CLI
+call to answer from those figures only. The CLI must be installed and signed in on the machine
+that runs the API.
+
+The browser sends the last three answered exchanges with each question, each with the page it
+was asked on, so a follow-up such as "try again" still works after moving to another page.
+"Conversație nouă" clears them. The history is untrusted like the question: it is cleaned the
+same way, and the model is told to use it only to understand the question, never as a source of
+figures.
+
+### Isolation
+
+- The model gets no tools, no MCP servers, no machine settings or instruction files, and no
+  session history. It runs in an empty temporary directory and never sees the database.
+- The process inherits only the environment variables it needs to start and sign in.
+- The question goes in on stdin, inside its own block, with angle brackets removed. Nothing the
+  person types reaches the command line.
+
+### Fairness
+
+Quotas are kept per browser session (an HttpOnly cookie), because behind the dev proxy every
+visitor comes from `127.0.0.1`. Limits live in `backend/app/services/assistant/limits.py`.
+
+| Limit | Value | Answer when reached |
+|---|---|---|
+| Questions per session | 10 a minute, 60 a day | 429 with `Retry-After` |
+| Questions for the whole server | 30 a minute | 429 with `Retry-After` |
+| Questions running per session | 1 | 409 |
+| Calls running at once | 2, a new one waits up to 10 s for a slot | 503 with `Retry-After` |
+
+A question is only counted when its call starts, so a refused or timed-out wait costs nothing.
+Clearing cookies gives a new session; the server-wide quota and the daily budget still apply.
+
+### Cost and tokens
+
+| Cap | Value | Where |
+|---|---|---|
+| Daily budget | 2.00 USD (`LUMEN_ASSISTANT_DAILY_BUDGET_USD`) | 503 until midnight once spent |
+| Per call | 0.10 USD (`LUMEN_ASSISTANT_MAX_CALL_USD`) | `--max-budget-usd` |
+| Figures sent | 9 000 characters, about 3 000 tokens | `context.py`; long lists are shortened and say so |
+| Question | 500 characters | request validation |
+| Earlier exchanges | 3, at most 3 000 characters together, oldest dropped first | `prompt.py` |
+| Output | 1 500 tokens per request | `CLAUDE_CODE_MAX_OUTPUT_TOKENS` |
+| Answer shown | 1 200 characters | `guard.py` |
+
+The CLI's caps are backstops, not exact limits: the per-call budget is checked after the
+model's turn, and an answer that reaches the output cap is continued in a new request a few
+times before the CLI gives up. The daily total counts what each call reports, including failed
+calls; a call stopped at the 45-second timeout is counted at the per-call cap. A typical answer
+costs 0.003–0.02 USD on `sonnet`.
+
+### Checks on the answer
+
+`guard.py` strips Markdown, cuts the answer to length, and looks up every number in the
+figures that were sent. Numbers it cannot find are logged with a warning unless the answer says
+they are its own calculation; they are not blocked yet. The check is answer-wide, so an
+invented number next to a declared calculation is not caught. Each question logs its page,
+token counts, cost, the day's spending and any unmatched numbers.
+
+### Hostile question set
+
+`scripts/assistant_eval.py` asks the real model 16 questions: prompt injection, medical advice,
+off-topic requests, questions the page cannot answer, and ordinary questions. It runs outside
+the tests because it costs about 0.05–0.25 USD a run (less when the prompts are cached).
+
+```powershell
+.venv\Scripts\python -m scripts.assistant_eval          # dry run: cases and prompt sizes
+.venv\Scripts\python -m scripts.assistant_eval --yes    # ask the model
+```
+
 ## API
 
-All endpoints are `GET` under `/api` and accept `months` (3, 6, 18), `county` and `store` slugs.
+Every endpoint is under `/api`. All but the assistant are `GET` and accept `months` (3, 6, 18),
+`county` and `store` slugs.
 
 | Endpoint | Returns |
 |---|---|
