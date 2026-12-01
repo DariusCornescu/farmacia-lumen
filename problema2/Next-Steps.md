@@ -1,5 +1,7 @@
 # Ce aș mai fi făcut cu mai mult timp
 
+**Citește pagina online:** https://claude.ai/artifact/9ETsWug2bZgtU8rNnV8prU
+
 Dashboardul acoperă bine întrebările „ce s-a vândut, unde și cât față de target”: patru pagini, trei niveluri (rețea, județ, farmacie), trei perioade, și un asistent care răspunde din cifrele paginii deschise. Ce lipsește este partea de „ce trebuie făcut”: dashboardul descrie afacerea, dar încă nu arată singur problemele și nici nu le pune un preț. Acolo aș fi continuat, pe trei direcții.
 
 ## 1. Un asistent cu unelte fixe, printr-un server MCP
