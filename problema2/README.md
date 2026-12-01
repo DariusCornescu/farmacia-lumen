@@ -1,8 +1,9 @@
 # Farmacia Lumen dashboard
 
 Business dashboard for the fictional pharmacy chain Farmacia Lumen: a Python API over the
-SQLite dump and a React frontend. See `ENUNT.md` for the assignment, and
-[Next-Steps.md](Next-Steps.md) for what would come next with more time.
+SQLite dump and a React frontend. See `ENUNT.md` for the assignment,
+[Next-Steps.md](Next-Steps.md) for what would come next with more time, and
+[conversatie/](conversatie/README.md) for the working session with the harness.
 
 ## Layout
 
