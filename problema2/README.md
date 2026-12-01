@@ -102,7 +102,14 @@ that runs the API.
 
 The browser sends the last three answered exchanges with each question, each with the page it
 was asked on, so a follow-up such as "try again" still works after moving to another page.
-"Conversație nouă" clears them. The history is untrusted like the question: it is cleaned the
+"Conversație nouă" clears them.
+
+The pages show margin per category and the ten best sellers, not every product. So that
+product questions ("best margin but weakest sales") still have an answer, Grafice and
+Analize · Produse also send the ends of the product rankings (`extremes.py`): five products each
+with the highest and lowest margin, the best and weakest sales, high margin with low sales, and
+a few products never sold. They are aggregates per product, from the same table as the pages;
+nothing per receipt or per customer goes to the model. The history is untrusted like the question: it is cleaned the
 same way, and the model is told to use it only to understand the question, never as a source of
 figures.
 
@@ -135,7 +142,7 @@ Clearing cookies gives a new session; the server-wide quota and the daily budget
 |---|---|---|
 | Daily budget | 2.00 USD (`LUMEN_ASSISTANT_DAILY_BUDGET_USD`) | 503 until midnight once spent |
 | Per call | 0.10 USD (`LUMEN_ASSISTANT_MAX_CALL_USD`) | `--max-budget-usd` |
-| Figures sent | 9 000 characters, about 3 000 tokens | `context.py`; long lists are shortened and say so |
+| Figures sent | 12 500 characters, about 4 000 tokens | `context.py`; long lists are shortened and say so |
 | Question | 500 characters | request validation |
 | Earlier exchanges | 3, at most 3 000 characters together, oldest dropped first | `prompt.py` |
 | Output | 1 500 tokens per request | `CLAUDE_CODE_MAX_OUTPUT_TOKENS` |
