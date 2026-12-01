@@ -2,7 +2,7 @@
 
 from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 Measure = Literal["revenue", "profit", "target"]
 Metric = Literal["revenue", "units"]
@@ -662,3 +662,33 @@ class Enrollments(BaseModel):
     # The same months a year earlier: members enrolled since 2019, so it is always there.
     previous_total: int
     change_pct: float | None
+
+
+# -------------- assistant -----------------
+AssistantPage = Literal["harta", "grafice", "clienti", "analize"]
+AssistantSection = Literal["stoc", "promotii", "sezon", "cos", "produse", "farmacii"]
+
+
+class AssistantTurn(BaseModel):
+    """An earlier question and its answer, as the browser remembers them. Untrusted, like the question."""
+
+    page: AssistantPage
+    section: AssistantSection | None = None
+    question: str = Field(min_length=1, max_length=500)
+    # The guard cuts answers to 1 200 characters and may add " …".
+    answer: str = Field(min_length=1, max_length=1_210)
+
+
+class AssistantQuestion(BaseModel):
+    page: AssistantPage
+    section: AssistantSection | None = None
+    county: str | None = Field(default=None, max_length=60)
+    store: str | None = Field(default=None, max_length=60)
+    months: int
+    question: str = Field(min_length=3, max_length=500)
+    # The last few exchanges, oldest first, so a follow-up such as "try again" can be understood.
+    history: list[AssistantTurn] = Field(default_factory=list, max_length=3)
+
+
+class AssistantAnswer(BaseModel):
+    answer: str
