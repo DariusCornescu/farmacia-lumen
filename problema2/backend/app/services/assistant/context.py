@@ -18,12 +18,14 @@ from app.services import customers as customer_service
 from app.services import map as map_service
 from app.services.analyses import basket, products, promotions, season, stock
 from app.services.analyses import stores as store_analysis
+from app.services.assistant.extremes import product_extremes
 
 PAGES = ("harta", "grafice", "clienti", "analize")
 SECTIONS = ("stoc", "promotii", "sezon", "cos", "produse", "farmacii")
 
-# Input cap: about 3 000 tokens of figures. Every page fits under it (tests/test_assistant_context.py).
-MAX_CONTEXT_CHARS = 9_000
+# Input cap: about 4 000 tokens of figures. Every page fits under it (tests/test_assistant_context.py);
+# the largest are Grafice and Produse, which also carry the product extremes.
+MAX_CONTEXT_CHARS = 12_500
 # The stock page's problem list, most urgent first, and example products per price band.
 STOCK_ROWS_SENT = 10
 PRICE_EXAMPLES_PER_BAND = 2
@@ -61,6 +63,7 @@ def charts_page(connection: sqlite3.Connection, view: PageView, network: list[St
         "categorii": charts_service.category_breakdown(connection, scope, period, None, "revenue"),
         "realizare_target": charts_service.target_attainment(connection, scope, period),
         "top_produse": charts_service.top_products(connection, scope, period, None, "revenue", 10),
+        "extreme_produse": product_extremes(connection, scope, period),
     }
 
 
@@ -100,7 +103,10 @@ def analyses_page(
         case "cos":
             return {"cos": basket.basket_analysis(connection, scope, period)}
         case "produse":
-            return {"produse": products.products_analysis(connection, scope, period)}
+            return {
+                "produse": products.products_analysis(connection, scope, period),
+                "extreme_produse": product_extremes(connection, scope, period),
+            }
         case "farmacii":
             return {"farmacii": store_analysis.store_productivity(connection, scope, network, period)}
 
