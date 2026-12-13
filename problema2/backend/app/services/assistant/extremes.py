@@ -19,18 +19,21 @@ from app.schemas import ProductExtremes, ProductFigures
 PER_LIST = 5
 
 
-def margin_pct(product: ProductProfit) -> float:
+def margin_pct(product: ProductProfit) -> float | None:
+    if product.revenue <= 0:
+        return None
     return product.profit / product.revenue * 100
 
 
 def figures(product: ProductProfit) -> ProductFigures:
+    margin = margin_pct(product)
     return ProductFigures(
         name=product.name,
         category=product.category,
         revenue=round(product.revenue, 2),
         units=product.units,
         profit=round(product.profit, 2),
-        margin_pct=round(margin_pct(product), 1),
+        margin_pct=round(margin, 1) if margin is not None else None,
     )
 
 
@@ -43,15 +46,15 @@ def product_extremes(
     by_revenue = sorted(sold, key=lambda p: (-p.revenue, p.name))
     # Net revenue at or below zero (returns only) has no meaningful margin.
     priced = [p for p in sold if p.revenue > 0]
-    by_margin = sorted(priced, key=lambda p: (-margin_pct(p), p.name))
+    by_margin = sorted(priced, key=lambda p: (-(margin_pct(p) or 0.0), p.name))
 
     high_margin_low_sales: list[ProductProfit] = []
     if priced:
         revenues = sorted(p.revenue for p in priced)
         bottom_quarter = revenues[(len(revenues) - 1) // 4]
-        middle_margin = median(margin_pct(p) for p in priced)
+        middle_margin = median(margin_pct(p) or 0.0 for p in priced)
         high_margin_low_sales = [
-            p for p in by_margin if margin_pct(p) >= middle_margin and p.revenue <= bottom_quarter
+            p for p in by_margin if (margin_pct(p) or 0.0) >= middle_margin and p.revenue <= bottom_quarter
         ]
 
     sold_ids = {p.id for p in sold}

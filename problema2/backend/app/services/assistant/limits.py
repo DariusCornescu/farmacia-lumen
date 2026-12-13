@@ -55,11 +55,13 @@ class RateLimiter:
         self.clock = clock
         self.hits: dict[str, deque[float]] = defaultdict(deque)
         self.lock = threading.Lock()
+        self._last_sweep = clock()
 
     def wait_seconds(self, key: str) -> float:
         """0 when the key may hit now, otherwise the seconds until its oldest hit expires."""
         with self.lock:
             now = self.clock()
+            self._maybe_sweep(now)
             hits = self._prune(key, now)
             if len(hits) < self.limit:
                 return 0.0
@@ -69,6 +71,7 @@ class RateLimiter:
         """Count a hit for the key."""
         with self.lock:
             now = self.clock()
+            self._maybe_sweep(now)
             self._prune(key, now)
             self.hits[key].append(now)
 
@@ -76,6 +79,7 @@ class RateLimiter:
         """Record a hit for the key and say whether it was within the quota."""
         with self.lock:
             now = self.clock()
+            self._maybe_sweep(now)
             if len(self._prune(key, now)) >= self.limit:
                 return False
             self.hits[key].append(now)
@@ -85,6 +89,15 @@ class RateLimiter:
         """Forget every hit."""
         with self.lock:
             self.hits.clear()
+            self._last_sweep = self.clock()
+
+    def _maybe_sweep(self, now: float) -> None:
+        """Evict expired entries for all keys periodically so one-off visitors never leak memory."""
+        if now - self._last_sweep < self.window and len(self.hits) <= 256:
+            return
+        for existing in list(self.hits):
+            self._prune(existing, now)
+        self._last_sweep = now
 
     def _prune(self, key: str, now: float) -> deque[float]:
         """Drop the key's expired hits. A key left without hits is removed from the table,

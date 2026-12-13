@@ -59,13 +59,13 @@ def test_quota_window_slides_and_says_how_long_to_wait():
 
 
 def test_keys_without_hits_leave_the_table():
-    """A visitor who stopped asking is forgotten once their hits expire."""
+    """A visitor who stopped asking is forgotten once their hits expire, even without returning."""
     clock = Clock()
     limiter = RateLimiter(limit=2, window=60, clock=clock)
-    limiter.record("a")
+    limiter.record("ghost")
     clock.now = 61.0
-    assert limiter.wait_seconds("a") == 0.0
-    assert "a" not in limiter.hits
+    assert limiter.wait_seconds("other") == 0.0
+    assert "ghost" not in limiter.hits
 
 
 def test_spending_starts_again_each_day():

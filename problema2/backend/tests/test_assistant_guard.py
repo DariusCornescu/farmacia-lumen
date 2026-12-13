@@ -67,3 +67,17 @@ def test_a_declared_calculation_is_flagged():
     checked = check_answer("București are 20,5% din venit (calculat de mine).", FIGURES)
     assert checked.unmatched_numbers == ("20,5",)
     assert checked.declares_calculation
+
+
+def test_negative_numbers_match_real_negatives_and_catch_sign_flips():
+    figures = json.dumps({"delta_pct": -12.5, "positive_pct": 5.5, "loss": -2050.0})
+    good = check_answer("Venitul a variat cu -12,5% și pierderea e -2.050 lei.", figures)
+    assert good.unmatched_numbers == ()
+
+    flipped = check_answer("Venitul a variat cu -5,5%.", figures)
+    assert flipped.unmatched_numbers == ("-5,5",)
+
+
+def test_thousands_separated_amounts_in_year_range_are_not_skipped():
+    checked = check_answer("Campania a adus 2.050 lei în 2026.", FIGURES)
+    assert checked.unmatched_numbers == ("2.050",)

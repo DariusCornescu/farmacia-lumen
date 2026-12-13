@@ -17,6 +17,7 @@ import json
 import logging
 import os
 import shutil
+import signal
 import subprocess
 import tempfile
 from dataclasses import dataclass
@@ -162,11 +163,17 @@ def stop_process_tree(process: subprocess.Popen) -> None:
 
     On Windows the CLI is a .cmd shim, so the model runs in a grandchild. Killing only the
     shim leaves that grandchild running and holding the pipes, and the call would not return.
+    On POSIX the child runs in its own session so we can signal its whole process group.
     """
     if os.name == "nt":
         subprocess.run(["taskkill", "/T", "/F", "/PID", str(process.pid)], capture_output=True, check=False)
     else:
-        process.kill()
+        try:
+            os.killpg(process.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+        except OSError:
+            process.kill()
 
 
 def run_model(prompt: str, instructions: Path) -> ModelReply:
@@ -175,7 +182,7 @@ def run_model(prompt: str, instructions: Path) -> ModelReply:
     if executable is None:
         raise AssistantError(f"'{ASSISTANT_CLI}' is not installed on this machine")
     # An empty working directory, so no project instructions or files are picked up.
-    with tempfile.TemporaryDirectory() as empty_dir:
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as empty_dir:
         process = subprocess.Popen(
             build_command(executable, instructions),
             stdin=subprocess.PIPE,
@@ -185,12 +192,16 @@ def run_model(prompt: str, instructions: Path) -> ModelReply:
             errors="replace",  # a broken character becomes a replacement mark, never a crash
             cwd=empty_dir,
             env=build_env(),
+            start_new_session=(os.name != "nt"),
         )
         try:
             stdout, stderr = process.communicate(prompt, timeout=ASSISTANT_TIMEOUT_SECONDS)
         except subprocess.TimeoutExpired as error:
             stop_process_tree(process)
-            process.communicate()
+            try:
+                process.communicate(timeout=5)
+            except subprocess.TimeoutExpired:
+                process.kill()
             # A stopped call reports no cost. Count the per-call cap, the most it should have spent.
             raise AssistantError(
                 "the model took too long to answer", cost_usd=ASSISTANT_MAX_CALL_USD

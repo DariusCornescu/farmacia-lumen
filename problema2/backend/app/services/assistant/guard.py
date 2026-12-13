@@ -15,13 +15,13 @@ from dataclasses import dataclass
 
 MAX_ANSWER_CHARS = 1_200
 
-# Romanian number format: 1.234.567 or 1234567, optionally with a decimal comma: 12,5.
+# Romanian number format: -1.234.567 or 1234567, optionally with a decimal comma: -12,5.
 ANSWER_NUMBER = re.compile(
-    r"(?<![\w.,])(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d+))?(?![\w])(?:\s*(milioane|milion|mil\.?|mii)\b)?",
+    r"(?<![\w.,])([-−])?(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d+))?(?![\w])(?:\s*(milioane|milion|mil\.?|mii)\b)?",
     re.IGNORECASE,
 )
 # Numbers inside the figures' own text, such as "400ml" in a product name.
-TEXT_NUMBER = re.compile(r"\d+(?:[.,]\d+)?")
+TEXT_NUMBER = re.compile(r"-?\d+(?:[.,]\d+)?")
 SCALES = {"milioane": 1e6, "milion": 1e6, "mil": 1e6, "mil.": 1e6, "mii": 1e3}
 # Words the model is told to use when a number is its own calculation.
 CALCULATION_WORDS = ("calculat", "calcul")
@@ -62,15 +62,20 @@ def cut(text: str, limit: int = MAX_ANSWER_CHARS) -> tuple[str, bool]:
 
 
 def answer_numbers(answer: str) -> Iterator[tuple[str, float]]:
-    """Each number in the answer as written, with its value. Small integers (counts of months,
-    days, list positions) and years are skipped: they say nothing a lookup could check."""
+    """Each number in the answer as written, with its value. Small unsigned integers (counts of
+    months, days, list positions) and plain 4-digit years are skipped: they say nothing a lookup
+    could check."""
     for match in ANSWER_NUMBER.finditer(answer):
-        whole, decimals, scale = match.groups()
+        sign, whole, decimals, scale = match.groups()
         value = float(whole.replace(".", "") + (f".{decimals}" if decimals else ""))
         if scale:
             value *= SCALES[scale.lower()]
-        elif decimals is None and (value <= 31 or 1900 <= value <= 2100):
-            continue
+        elif sign is None and decimals is None:
+            is_year = "." not in whole and 1900 <= value <= 2100
+            if value <= 31 or is_year:
+                continue
+        if sign is not None:
+            value = -value
         yield match.group(0).strip(), value
 
 
@@ -99,7 +104,7 @@ def figure_numbers(figures_json: str) -> list[float]:
 def matches(value: float, written: str, figures: list[float]) -> bool:
     """Whether a figure rounds to the number as the answer wrote it."""
     if any(word in written.lower() for word in ("mil", "mii")):
-        tolerance = value * 0.05  # "3,3 milioane" stands for anything that rounds to it
+        tolerance = abs(value) * 0.05  # "3,3 milioane" stands for anything that rounds to it
     elif "," in written:
         tolerance = 0.051  # one decimal, as the instructions ask for percentages
     else:

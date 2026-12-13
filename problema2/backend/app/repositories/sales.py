@@ -136,9 +136,13 @@ def product_profit_totals(
 
 
 def catalog_products(conn: sqlite3.Connection) -> list[tuple[int, str]]:
-    """Every product in the catalog, with its id and name."""
+    """Every active product in the catalog, with its id and name."""
     return [
-        (row[0], row[1]) for row in conn.execute("SELECT product_id, product_name FROM v_product_category")
+        (row[0], row[1])
+        for row in conn.execute(
+            "SELECT pc.product_id, pc.product_name FROM v_product_category pc "
+            "JOIN produse p ON p.id = pc.product_id WHERE p.activ = 1"
+        )
     ]
 
 

@@ -64,6 +64,17 @@ def test_returns_only_products_stay_out_of_the_margin_lists(fake_sales, network)
     """A product with net revenue at or below zero has no margin to rank."""
     extremes = product_extremes(None, resolve_scope(network, None, None), resolve_period(6), per_list=10)
     assert "P8" not in names(extremes.highest_margin) + names(extremes.lowest_margin)
+    p8 = next(row for row in extremes.weakest_sellers if row.name == "P8")
+    assert p8.margin_pct is None
+
+
+def test_zero_revenue_product_does_not_crash(monkeypatch, network):
+    sold = [product(1, 100.0, 30.0), product(2, 0.0, 0.0)]
+    monkeypatch.setattr(sales_repo, "product_profit_totals", lambda conn, stores, months: sold)
+    monkeypatch.setattr(sales_repo, "catalog_products", lambda conn: [(1, "P1"), (2, "P2")])
+    extremes = product_extremes(None, resolve_scope(network, None, None), resolve_period(6), per_list=5)
+    zero_row = next(row for row in extremes.weakest_sellers if row.name == "P2")
+    assert zero_row.margin_pct is None
 
 
 def test_high_margin_low_sales_is_above_median_margin_and_in_the_bottom_quarter(fake_sales, network):
