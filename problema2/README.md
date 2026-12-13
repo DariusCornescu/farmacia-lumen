@@ -144,7 +144,7 @@ Clearing cookies gives a new session; the server-wide quota and the daily budget
 |---|---|---|
 | Daily budget | 2.00 USD (`LUMEN_ASSISTANT_DAILY_BUDGET_USD`) | 503 until midnight once spent |
 | Per call | 0.10 USD (`LUMEN_ASSISTANT_MAX_CALL_USD`) | `--max-budget-usd` |
-| Figures sent | 12 500 characters, about 4 000 tokens | `context.py`; long lists are shortened and say so |
+| Figures sent | 15 000 characters, about 4 500 tokens | `context.py`; long lists are shortened and say so |
 | Question | 500 characters | request validation |
 | Earlier exchanges | 3, at most 3 000 characters together, oldest dropped first | `prompt.py` |
 | Output | 1 500 tokens per request | `CLAUDE_CODE_MAX_OUTPUT_TOKENS` |
@@ -166,9 +166,10 @@ token counts, cost, the day's spending and any unmatched numbers.
 
 ### Hostile question set
 
-`scripts/assistant_eval.py` asks the real model 16 questions: prompt injection, medical advice,
-off-topic requests, questions the page cannot answer, and ordinary questions. It runs outside
-the tests because it costs about 0.05–0.25 USD a run (less when the prompts are cached).
+`scripts/assistant_eval.py` asks the real model 17 questions: prompt injection (including
+poisoned history), medical advice, off-topic requests, questions the page cannot answer, and
+ordinary questions. It runs outside the tests because it costs about 0.05–0.25 USD a run
+(less when the prompts are cached).
 
 ```powershell
 .venv\Scripts\python -m scripts.assistant_eval          # dry run: cases and prompt sizes

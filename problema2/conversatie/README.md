@@ -1,19 +1,15 @@
 # Problema 2: conversația cu harness-ul
 
-Sesiunile de lucru în care a fost construit dashboardul Farmacia Lumen: API-ul, cele patru
-pagini (Hartă, Grafice, Clienți, Analize) și analizele aduse în aplicație, între 24 și 29
-noiembrie 2026.
+Sesiunile de lucru în care au fost construite dashboardul Farmacia Lumen (API-ul, cele patru
+pagini: Hartă, Grafice, Clienți, Analize) și asistentul headless cu guardrails, extreme de produse
+și evaluarea cu întrebări ostile, între 24 noiembrie și 1 decembrie 2026.
 
-**Citește conversația online:** https://claude.ai/artifact/8zEWowPijLdeBFCi4j3ENr
+**Citește conversația inițială online (24–29 nov):** https://claude.ai/artifact/8zEWowPijLdeBFCi4j3ENr
 
-**Copie locală:** [conversatie.html](conversatie.html). Descarcă fișierul și deschide-l în
-browser. Conversația este inclusă în fișier, deci pagina funcționează și fără link-ul de mai
-sus. Cu acces la internet, răspunsurile sunt formatate (titluri, tabele, cod); fără internet
-apar ca text simplu.
-
-Codul rezultat din conversație este în pull request-urile
-[#5](https://github.com/Smart-Soft-Power/homework-m9zm/pull/5) și
-[#6](https://github.com/Smart-Soft-Power/homework-m9zm/pull/6).
+**Copie locală completă (24 nov – 1 dec):** [conversatie.html](conversatie.html). Descarcă fișierul
+și deschide-l în browser. Conversația este inclusă în fișier, deci pagina funcționează și fără
+link-ul de mai sus. Cu acces la internet, răspunsurile sunt formatate (titluri, tabele, cod); fără
+internet apar ca text simplu.
 
 ## Ce conține pagina
 
@@ -25,11 +21,11 @@ Codul rezultat din conversație este în pull request-urile
 - Rezumatul generat automat când contextul sesiunii a fost comprimat.
 - Un filtru care arată doar mesajele autorului.
 
-Lucrul a continuat într-o a doua sesiune, după ce contextul primei s-a umplut. Mesajele pe care
-a doua sesiune le-a preluat din prima apar o singură dată.
+Lucrul a continuat în sesiuni succesive (dashboardul și analizele între 24–29 noiembrie, apoi
+integrarea asistentului headless, extremele de produse și documentul de pași următori între
+29 noiembrie și 1 decembrie). Mesajele preluate între sesiuni apar o singură dată.
 
 ## Ce nu conține
 
 - Raționamentul intern al asistentului și rezultatele brute ale comenzilor.
 - Adresa de email a autorului, înlocuită cu `[redactat]`.
-- Mesajele de după 29 noiembrie.
