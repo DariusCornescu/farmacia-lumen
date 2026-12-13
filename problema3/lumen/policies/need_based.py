@@ -114,7 +114,7 @@ class NeedBasedPolicy:
 
     def _target_units(self, expected_demand: float) -> int:
         safety_stock = self._settings.safety_factor * math.sqrt(expected_demand)
-        return math.ceil(expected_demand + safety_stock) + self._sell_through.presence_units
+        return max(math.ceil(expected_demand + safety_stock), self._sell_through.presence_units)
 
     def _shelf_limit(
         self, view: NetworkView, store_id: StoreId, product_id: ProductId, daily_rate: float
@@ -172,12 +172,32 @@ class NeedBasedPolicy:
 
 
 def _fit_into(needs: list[_ProductNeed], free_space: int) -> tuple[_ProductNeed, ...]:
-    """Scale the order down evenly when it would not fit in the store."""
+    """Scale the order down when it would not fit in the store, prioritising empty/at-risk shelves."""
     wanted = sum(need.wanted_units for need in needs)
     if wanted <= free_space:
         return tuple(needs)
-    share = max(free_space, 0) / wanted
-    scaled = [replace(need, wanted_units=math.floor(need.wanted_units * share)) for need in needs]
+    available = max(free_space, 0)
+    if available == 0:
+        return ()
+    share = available / wanted
+    allocated = [math.floor(need.wanted_units * share) for need in needs]
+    leftover = available - sum(allocated)
+    # Give remaining units one by one to the most urgent lines first so 1-unit empty shelves survive.
+    by_urgency = sorted(
+        range(len(needs)),
+        key=lambda i: (
+            -chance_of_selling_out(needs[i].demand_today, needs[i].shelf_units),
+            -needs[i].demand_today,
+            needs[i].product_id,
+        ),
+    )
+    for index in by_urgency:
+        if leftover == 0:
+            break
+        if allocated[index] < needs[index].wanted_units:
+            allocated[index] += 1
+            leftover -= 1
+    scaled = [replace(need, wanted_units=units) for need, units in zip(needs, allocated)]
     return tuple(need for need in scaled if need.wanted_units > 0)
 
 

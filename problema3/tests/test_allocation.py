@@ -32,7 +32,8 @@ def view(depot: LotStock, shelf_units: dict[int, int]) -> NetworkView:
         shelves[store_id].add(lot(9, days_left=400), units)
     return NetworkView(
         day=TODAY,
-        day_index=10,
+        # Day 0 makes the estimator skip learning from the empty history, keeping pre-seeded rates.
+        day_index=0,
         products=(PRODUCT,),
         stores=(FAST_STORE, SLOW_STORE),
         distances=DistanceMatrix({}),
@@ -120,6 +121,55 @@ class NeedBasedAllocatorTest(unittest.TestCase):
         deliveries = allocator.allocate(depot, [order(SLOW_STORE, 5)], view(depot, {}))
 
         self.assertEqual(picked(deliveries, SLOW_STORE), {1: 1})
+
+    def test_long_dated_shelf_stock_does_not_block_shorter_dated_incoming_lot(self) -> None:
+        # Shelf holds 50 units expiring in 400 days; incoming lot expires in 10 days (8 sellable).
+        # Under FEFO the store sells the 10-day lot first, so it can still absorb 8 units.
+        depot = depot_with((lot(1, days_left=10), 20))
+        allocator = NeedBasedAllocator(estimator(fast_rate=10, slow_rate=1), RULE)
+
+        deliveries = allocator.allocate(depot, [order(SLOW_STORE, 10)], view(depot, {SLOW_STORE.id: 50}))
+
+        self.assertEqual(picked(deliveries, SLOW_STORE), {1: 8})
+
+    def test_allocator_learns_yesterday_when_used_without_need_based_policy(self) -> None:
+        depot = depot_with((lot(1, days_left=20), 50))
+        fresh_estimator = DemandEstimator()
+        allocator = NeedBasedAllocator(fresh_estimator, RULE)
+        history = SalesHistory()
+        history.record(TODAY - timedelta(days=1), FAST_STORE.id, PRODUCT.id, 10)
+        net_view = NetworkView(
+            day=TODAY,
+            day_index=1,
+            products=(PRODUCT,),
+            stores=(FAST_STORE, SLOW_STORE),
+            distances=DistanceMatrix({}),
+            truck=TruckLimits(1200),
+            promotions=(),
+            depot=depot,
+            store_stock={FAST_STORE.id: LotStock(), SLOW_STORE.id: LotStock()},
+            sales=history,
+        )
+
+        deliveries = allocator.allocate(depot, [order(FAST_STORE, 25)], net_view)
+
+        self.assertEqual(picked(deliveries, FAST_STORE), {1: 25})
+
+    def test_unabsorbable_short_dated_shortage_units_go_to_fast_seller(self) -> None:
+        # Depot has 20 short-dated (10d) + 20 long-dated (300d) = 40 total.
+        # Slow (rate 1, shelf 0) asks 30 -> granted 30, can only take 8 of short-dated.
+        # Fast (rate 10, shelf 10) asks 30 -> granted 10, absorbs the leftover 2 short-dated too.
+        depot = depot_with((lot(1, days_left=10), 20), (lot(2, days_left=300), 20))
+        allocator = NeedBasedAllocator(estimator(fast_rate=10, slow_rate=1), RULE)
+
+        deliveries = allocator.allocate(
+            depot,
+            [order(SLOW_STORE, 30), order(FAST_STORE, 30)],
+            view(depot, {FAST_STORE.id: 10}),
+        )
+
+        self.assertEqual(picked(deliveries, FAST_STORE), {1: 12})
+        self.assertEqual(picked(deliveries, SLOW_STORE), {1: 8, 2: 20})
 
 
 if __name__ == "__main__":

@@ -165,6 +165,23 @@ class NeedBasedPolicyTest(unittest.TestCase):
         orders = policy_with_rates({1: 5}).plan(view({1: 0}, depot_units=0))
         self.assertEqual(orders, [])
 
+    def test_presence_units_acts_as_a_floor_not_an_extra_unit_on_fast_sellers(self) -> None:
+        policy_with = NeedBasedPolicy(DemandEstimator(), SellThroughRule(presence_units=1), SETTINGS)
+        policy_without = NeedBasedPolicy(DemandEstimator(), SellThroughRule(presence_units=0), SETTINGS)
+        self.assertEqual(policy_with._target_units(10.0), policy_without._target_units(10.0))
+        self.assertEqual(policy_with._target_units(0.0), 1)
+
+    def test_scaling_to_capacity_preserves_urgent_empty_shelf_unit(self) -> None:
+        from lumen.policies.need_based import _ProductNeed, _fit_into
+
+        needs = [
+            _ProductNeed(product_id=1, shelf_units=10, wanted_units=100, demand_today=5.0, demand_soon=25.0),
+            _ProductNeed(product_id=2, shelf_units=0, wanted_units=1, demand_today=1.0, demand_soon=5.0),
+        ]
+        fitted = {need.product_id: need.wanted_units for need in _fit_into(needs, free_space=50)}
+        self.assertEqual(fitted.get(2), 1)
+        self.assertEqual(sum(fitted.values()), 50)
+
 
 if __name__ == "__main__":
     unittest.main()

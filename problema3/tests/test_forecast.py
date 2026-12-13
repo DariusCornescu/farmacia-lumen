@@ -154,6 +154,42 @@ class PromotionUpliftTest(unittest.TestCase):
             estimator.expected_demand(STORE, PRODUCT, BEFORE, days=2.5), 25.0, places=2
         )
 
+    def test_promotion_learning_is_independent_of_store_order_within_a_day(self) -> None:
+        day = PROMOTION.start
+        next_day = day + timedelta(days=1)
+        stores_asc = tuple(Store(i, f"S{i}", 500) for i in range(1, 6))
+        stores_desc = tuple(reversed(stores_asc))
+        product = Product(PRODUCT, "P", 365, 12)
+
+        def run_for(stores: tuple[Store, ...]) -> dict[int, float]:
+            est = DemandEstimator(promotions=(PROMOTION,), prior_uplift=1.5)
+            for s in stores:
+                for _ in range(10):
+                    est.learn(s.id, PRODUCT, 10, shelf_was_empty=False)
+            history = SalesHistory()
+            for s in stores:
+                history.record(day, s.id, PRODUCT, 36)
+            net_view = NetworkView(
+                day=next_day,
+                day_index=11,
+                products=(product,),
+                stores=stores,
+                distances=DistanceMatrix({}),
+                truck=TruckLimits(1200),
+                promotions=(PROMOTION,),
+                depot=LotStock(),
+                store_stock={s.id: LotStock() for s in stores},
+                sales=history,
+            )
+            est.learn_from_yesterday(net_view)
+            return {s.id: est.ordinary_daily_rate(s.id, PRODUCT) for s in stores}
+
+        asc_rates = run_for(stores_asc)
+        desc_rates = run_for(stores_desc)
+        self.assertEqual(len({round(v, 9) for v in asc_rates.values()}), 1)
+        for store_id in asc_rates:
+            self.assertAlmostEqual(asc_rates[store_id], desc_rates[store_id], places=9)
+
 
 class ChanceOfSellingOutTest(unittest.TestCase):
     def test_empty_shelf_is_certain_to_close_empty(self) -> None:
@@ -169,6 +205,10 @@ class ChanceOfSellingOutTest(unittest.TestCase):
 
     def test_more_stock_means_less_risk(self) -> None:
         self.assertGreater(chance_of_selling_out(3.0, 2), chance_of_selling_out(3.0, 6))
+
+    def test_large_expected_demand_does_not_underflow_to_one(self) -> None:
+        self.assertLess(chance_of_selling_out(800.0, 10_000), 1e-9)
+        self.assertGreater(chance_of_selling_out(800.0, 700), 0.99)
 
 
 if __name__ == "__main__":

@@ -125,15 +125,31 @@ class DemandEstimator:
         if view.day_index == 0 or self._last_learned_day == yesterday:
             return
         self._last_learned_day = yesterday
+        # Snapshot promotion uplifts for the whole day so every store/product sees the same
+        # prior regardless of iteration order, then apply the day's promotion totals together.
+        uplifts: dict[int, float] = {}
+        promo_sold: dict[int, float] = defaultdict(float)
+        promo_expected: dict[int, float] = defaultdict(float)
         for store in view.stores:
             for product in view.products:
-                self.learn(
+                promotion = self._calendar.active(product.id, yesterday)
+                uplift = None
+                if promotion is not None:
+                    uplift = uplifts.setdefault(promotion.id, self._uplift(promotion))
+                self._learn_observation(
                     store.id,
                     product.id,
                     sold=view.units_sold_on(yesterday, store.id, product.id),
                     shelf_was_empty=view.shelf_closed_empty_on(yesterday, store.id, product.id),
-                    promotion=self._calendar.active(product.id, yesterday),
+                    promotion=promotion,
+                    uplift_override=uplift,
+                    promo_sold_sink=promo_sold,
+                    promo_expected_sink=promo_expected,
                 )
+        for promotion_id, sold in promo_sold.items():
+            self._promotion_sold[promotion_id] += sold
+        for promotion_id, expected in promo_expected.items():
+            self._promotion_expected[promotion_id] += expected
 
     def learn(
         self,
@@ -143,14 +159,36 @@ class DemandEstimator:
         shelf_was_empty: bool,
         promotion: Promotion | None = None,
     ) -> None:
+        self._learn_observation(
+            store_id,
+            product_id,
+            sold=sold,
+            shelf_was_empty=shelf_was_empty,
+            promotion=promotion,
+            uplift_override=None,
+            promo_sold_sink=self._promotion_sold,
+            promo_expected_sink=self._promotion_expected,
+        )
+
+    def _learn_observation(
+        self,
+        store_id: StoreId,
+        product_id: ProductId,
+        sold: int,
+        shelf_was_empty: bool,
+        promotion: Promotion | None,
+        uplift_override: float | None,
+        promo_sold_sink: dict[int, float],
+        promo_expected_sink: dict[int, float],
+    ) -> None:
         ordinary_rate = self.ordinary_daily_rate(store_id, product_id)
-        uplift = self._uplift(promotion)
+        uplift = self._uplift(promotion) if uplift_override is None else uplift_override
         uninformative = shelf_was_empty and sold <= ordinary_rate * uplift
         if uninformative and self._skip_empty_shelf_days:
             return
         if promotion is not None:
-            self._promotion_sold[promotion.id] += sold
-            self._promotion_expected[promotion.id] += ordinary_rate
+            promo_sold_sink[promotion.id] += sold
+            promo_expected_sink[promotion.id] += ordinary_rate
         # During a promotion the ordinary rate keeps learning from sales with the uplift removed,
         # so it still follows the season and is not stale when the promotion ends.
         ordinary_sales = sold / uplift
@@ -219,6 +257,10 @@ def chance_of_selling_out(expected_demand: float, shelf_units: int) -> float:
         return 1.0
     if expected_demand <= 0:
         return 0.0
+    # Avoid float underflow in exp(-lambda) for very large means using continuity-corrected normal tail.
+    if expected_demand > 700.0:
+        z = (shelf_units - 0.5 - expected_demand) / math.sqrt(2.0 * expected_demand)
+        return min(1.0, max(0.0, 0.5 * math.erfc(z)))
     chance_of_fewer = 0.0
     term = math.exp(-expected_demand)
     for units in range(shelf_units):
