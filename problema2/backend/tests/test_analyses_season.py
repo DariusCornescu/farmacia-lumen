@@ -41,3 +41,16 @@ def test_monthly_revenue_per_category_follows_scope_and_period(get, raw):
     ).fetchone()[0]
     assert abs(titan_total - expected) < 1
     assert [marker["name"] for marker in body["markers"]] == [event["name"] for event in body["events"]]
+
+
+def test_closed_and_unopened_store_days_are_excluded_from_event_baselines(get):
+    # Deva closed on 2026-06-30, so post-closure days in July must not enter 1 Iunie 2026's baseline.
+    deva_events = {e["name"]: e for e in get("/analyses/season", months=6, store="deva")["events"]}
+    june_deva = deva_events["1 Iunie 2026"]
+    assert june_deva["baseline_days"] < 45
+    assert june_deva["before"][0] is not None and abs(june_deva["before"][0]) < 15
+
+    # Cluj Mărăști opened on 2026-03-16, so pre-opening days in March must not enter Paște 2026's baseline.
+    cm_events = {e["name"]: e for e in get("/analyses/season", months=18, store="cluj-marasti")["events"]}
+    easter_cm = cm_events["Paște 2026"]
+    assert easter_cm["baseline_days"] < 45

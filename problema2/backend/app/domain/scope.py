@@ -1,7 +1,8 @@
 """Stores and the scope of a request: the whole country, one county or one store."""
 
+from collections.abc import Iterable
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 
 from app.config import DATA_START
 from app.domain.periods import month_bounds, year_before
@@ -27,6 +28,10 @@ class Store:
     staff: int | None
     opened: date
     closed: date | None
+
+    def is_open_on(self, day: date) -> bool:
+        """True when the store was operating on `day`."""
+        return self.opened <= day and (self.closed is None or day <= self.closed)
 
     def is_open_in(self, month: str) -> bool:
         """True when the store was open for at least part of the month."""
@@ -84,6 +89,32 @@ def resolve_scope(stores: list[Store], county_slug: str | None, store_slug: str 
             raise UnknownScopeError(f"unknown county '{county_slug}'")
         return Scope("county", in_county, in_county[0].county, county_slug)
     return Scope("country", tuple(stores))
+
+
+def scope_closed_days(stores: Iterable[Store], first_day: date, last_day: date) -> set[date]:
+    """Days in [first_day, last_day] when none of `stores` was open."""
+    store_list = tuple(stores)
+    if not store_list or last_day < first_day:
+        return set()
+    closed: set[date] = set()
+    day = first_day
+    while day <= last_day:
+        if not any(store.is_open_on(day) for store in store_list):
+            closed.add(day)
+        day += timedelta(days=1)
+    return closed
+
+
+def comparable_stores_for(stores: tuple[Store, ...], first_day: date, last_day: date) -> tuple[Store, ...]:
+    """Stores open across the full [first_day, last_day] span, or all `stores` if none span it."""
+    if len(stores) <= 1:
+        return stores
+    comparable = tuple(
+        store
+        for store in stores
+        if store.opened <= first_day and (store.closed is None or store.closed >= last_day)
+    )
+    return comparable or stores
 
 
 def short_store_name(full_name: str) -> str:

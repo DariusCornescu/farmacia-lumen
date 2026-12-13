@@ -65,3 +65,18 @@ def test_a_store_sells_less_than_the_network(get):
     network = campaign(get("/analyses/promotions", months=6), "Toamna cardio -10%")
     store = campaign(get("/analyses/promotions", months=6, store="titan"), "Toamna cardio -10%")
     assert 0 < store["revenue"]["actual"] < network["revenue"]["actual"]
+
+
+def test_unopened_and_closed_store_days_do_not_bias_campaign_baselines(get):
+    # Cluj Mărăști opened on 2026-03-16, halfway through Luna mămicilor (2026-03-02..29),
+    # so it has no pre-campaign open baseline days.
+    cm = campaign(get("/analyses/promotions", months=18, store="cluj-marasti"), "Luna mămicilor -15%")
+    assert cm["baseline_days"] == 0
+    assert cm["revenue"]["change_pct"] is None
+
+    # Deva closed on 2026-06-30, before Toamna cardio (Oct 2026): zero actual and zero expected.
+    deva = campaign(get("/analyses/promotions", months=6, store="deva"), "Toamna cardio -10%")
+    assert deva["baseline_days"] == 0
+    assert deva["revenue"]["actual"] == 0
+    assert deva["revenue"]["expected"] == 0
+    assert deva["revenue"]["change_pct"] is None

@@ -7,7 +7,7 @@ from datetime import date
 from app.config import DATA_END, DATA_START
 from app.domain import promotions as rules
 from app.domain.periods import Period, month_bounds
-from app.domain.scope import Scope
+from app.domain.scope import Scope, comparable_stores_for, scope_closed_days
 from app.repositories import promotions as promotions_repo
 from app.repositories.season import network_closed_days
 from app.schemas import CampaignResult, MeasureChange, PromotionsAnalysis
@@ -49,11 +49,30 @@ def campaign_result(
     all_campaigns: list[promotions_repo.Campaign],
     closed: set[date],
 ) -> CampaignResult:
-    baseline = rules.baseline_days(campaign.start, busy_days(campaign, all_campaigns), closed, DATA_START)
+    busy = busy_days(campaign, all_campaigns)
+    raw_baseline = rules.baseline_days(campaign.start, busy, closed, DATA_START)
     days = [day for day in rules.days_between(campaign.start, campaign.end) if day <= DATA_END]
-    first_day = min(baseline + days)
-    sales = promotions_repo.daily_sales(conn, scope.store_ids, campaign.product_ids, first_day, campaign.end)
-    comparison = rules.compare(sales, days, rules.weekday_means(sales, baseline), closed)
+    all_days = raw_baseline + days
+    if all_days:
+        active = comparable_stores_for(scope.stores, min(all_days), max(all_days))
+        effective_closed = closed | scope_closed_days(active, min(all_days), max(all_days))
+    else:
+        active = scope.stores
+        effective_closed = closed
+    baseline = rules.baseline_days(campaign.start, busy, effective_closed, DATA_START)
+    span = baseline + days
+    sales = (
+        promotions_repo.daily_sales(
+            conn,
+            tuple(store.id for store in active),
+            campaign.product_ids,
+            min(span),
+            max(span),
+        )
+        if span
+        else {}
+    )
+    comparison = rules.compare(sales, days, rules.weekday_means(sales, baseline), effective_closed)
     actual, expected = comparison.actual, comparison.expected
     return CampaignResult(
         name=campaign.name,
