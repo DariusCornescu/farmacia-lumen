@@ -70,4 +70,21 @@ def test_assess_uses_the_seasonal_demand_and_reports_days_of_cover():
     assessment = rules.assess(stock=20, rate=2.0, season_index=1.5, cycle_days=14)
     assert assessment.demand_per_day == pytest.approx(3.0)
     assert assessment.recommended == pytest.approx(3.0 * 17)
-    assert assessment.cover_days == pytest.approx(10.0)
+    assert assessment.cover_days == pytest.approx(20 / 3.0)
+
+
+def test_cover_days_agrees_with_putin_threshold_under_seasonality():
+    low = rules.assess(stock=10, rate=3.0, season_index=1.5, cycle_days=14)
+    assert low.status == "putin"
+    assert low.cover_days is not None and low.cover_days < rules.SAFETY_DAYS
+
+    healthy = rules.assess(stock=10, rate=4.0, season_index=0.7, cycle_days=14)
+    assert healthy.status == "bine"
+    assert healthy.cover_days is not None and healthy.cover_days >= rules.SAFETY_DAYS
+
+
+def test_window_demand_clamps_net_returns_to_zero():
+    days = rules.days_between(DAY, DAY + timedelta(days=1))
+    history = {DAY - timedelta(days=1): 5, DAY: 7, DAY + timedelta(days=1): 7}
+    demand = rules.window_demand(days, history, {DAY: -2}, every_day, 1.0)
+    assert demand.per_day == 0.0

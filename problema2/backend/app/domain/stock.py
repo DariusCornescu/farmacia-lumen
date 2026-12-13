@@ -70,7 +70,7 @@ def window_demand(
             continue
         selling_days += 1
         units += sales.get(day, 0)
-    per_day = units / selling_days * open_share if selling_days else 0.0
+    per_day = max(0.0, units / selling_days * open_share) if selling_days else 0.0
     return WindowDemand(per_day, out_days)
 
 
@@ -107,7 +107,7 @@ def assess(
     """
     demand = rate * season_index
     recommended = demand * (cycle_days + safety_days)
-    cover = stock / rate if rate > 0 else None
+    cover = stock / demand if demand > 0 else None
     if demand <= 0:
         status = "mult" if stock > 0 else "fara_cerere"
     elif stock <= 0:

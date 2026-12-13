@@ -75,3 +75,25 @@ def test_missing_products_with_the_highest_demand_come_first(get):
     rows = get("/analyses/stock/products", status="lipsa")["rows"]
     demand = [row["demand_per_day"] for row in rows]
     assert demand == sorted(demand, reverse=True)
+
+
+def test_overstock_puts_zero_demand_and_highest_cover_first(get):
+    rows = get("/analyses/stock/products", status="mult")["rows"]
+    covers = [row["cover_days"] for row in rows]
+    non_null = [c for c in covers if c is not None]
+    assert non_null == sorted(non_null, reverse=True)
+    # Any zero-demand items (cover_days is None) precede finite cover rows.
+    first_finite = next((i for i, c in enumerate(covers) if c is not None), len(covers))
+    assert all(c is None for c in covers[:first_finite])
+
+
+def test_cover_days_never_contradicts_putin_or_bine(get):
+    putin = get("/analyses/stock/products", status="putin", months=18)["rows"]
+    assert all(row["cover_days"] is not None and row["cover_days"] <= 3.0 for row in putin)
+    bine = get("/analyses/stock/products", status="bine", months=18)["rows"]
+    assert all(row["cover_days"] is not None and row["cover_days"] >= 3.0 for row in bine)
+
+
+def test_closed_store_total_reflects_closed_status(get):
+    body = get("/analyses/stock/stores", store="deva", months=6)
+    assert body["total"]["store_status"] == "closed"

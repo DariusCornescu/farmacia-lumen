@@ -103,7 +103,7 @@ def stock_stores(conn: sqlite3.Connection, scope: Scope, period: Period) -> Stoc
     missing = sum(days.out_days for days in all_days)
     total = StockStoreRow(
         store=NamedRef(slug="", name=scope_name(scope)),
-        store_status="open",
+        store_status=scope.store.status if scope.store else "open",
         counts=status_counts(rows) if rows else None,
         median_cover_days=median_cover(rows),
         out_of_stock_days=missing,
@@ -126,11 +126,20 @@ def scope_name(scope: Scope) -> str:
 
 
 def sort_key(item: AssessedRow) -> tuple:
-    """Most urgent first: by status, then the fewest days of cover, then the highest demand
-    (among missing products, the ones that lose the most sales)."""
+    """Most urgent first: lipsa/putin/bine by fewest days of cover then highest demand;
+    mult (overstock) by zero demand first, then most days of cover and highest stock."""
+    status = item.assessment.status
     cover = item.assessment.cover_days
+    if status == "mult":
+        return (
+            STATUS_ORDER[status],
+            cover is not None,
+            -(cover or 0.0),
+            -item.row.stock,
+            item.row.product,
+        )
     return (
-        STATUS_ORDER[item.assessment.status],
+        STATUS_ORDER[status],
         cover is None,
         cover or 0.0,
         -item.assessment.demand_per_day,
