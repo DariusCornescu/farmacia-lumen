@@ -5,7 +5,13 @@ from __future__ import annotations
 from collections.abc import Mapping
 
 from lumen.domain import DEPOT_ID, DistanceMatrix, LocationId, Route, StoreId, TruckLimits
-from lumen.routing.base import as_routes, is_feasible_path, split_off_full_trucks
+from lumen.routing.base import (
+    as_routes,
+    check_direct_trips,
+    check_reachable_stores,
+    is_feasible_path,
+    split_off_full_trucks,
+)
 from lumen.routing.local_search import Paths, merge_into_fleet
 
 
@@ -17,6 +23,10 @@ class NearestNeighbourRouter:
         truck: TruckLimits,
     ) -> list[Route]:
         direct_trips, remaining = split_off_full_trucks(loads, truck.capacity_units)
+        check_direct_trips(direct_trips, distances, truck)
+        if not remaining:
+            return direct_trips
+        check_reachable_stores(remaining, distances, truck)
         paths = _build_paths(remaining, distances, truck)
         paths = merge_into_fleet(paths, remaining, distances, truck, trucks_taken=len(direct_trips))
         return direct_trips + as_routes(paths, remaining)

@@ -211,6 +211,36 @@ class EveryHeuristicRouterTest(unittest.TestCase):
                 with self.assertRaises(FleetTooSmallError):
                     router.route(loads, DISTANCES, one_truck)
 
+    def test_enforces_fleet_and_route_limits_on_full_direct_truckloads(self) -> None:
+        all_routers: dict[str, Router] = {
+            **heuristic_routers(),
+            "exact": ExactRouter(),
+            "direct": DirectRouter(),
+        }
+        for name, router in all_routers.items():
+            with self.subTest(router=name, case="full_trucks_over_fleet"):
+                with self.assertRaises(FleetTooSmallError):
+                    router.route({1: 2400}, DISTANCES, TruckLimits(CAPACITY, max_trucks=1))
+            with self.subTest(router=name, case="full_truck_over_max_km"):
+                with self.assertRaises(ValueError):
+                    router.route({1: 1200}, DISTANCES, TruckLimits(CAPACITY, max_route_km=150))
+            with self.subTest(router=name, case="unreachable_store_is_value_error"):
+                with self.assertRaises(ValueError) as ctx:
+                    router.route({1: 100}, DISTANCES, TruckLimits(CAPACITY, max_route_km=150))
+                self.assertNotIsInstance(ctx.exception, FleetTooSmallError)
+
+    def test_repacks_three_routes_into_two_feasible_trucks(self) -> None:
+        # 500*4 + 200*2 = 2,400 fits in two 1,200-unit trucks by splitting the small cluster across both.
+        pts = {0: (0, 0), 1: (100, 0), 2: (102, 0), 3: (-100, 0), 4: (-102, 0), 5: (0, 100), 6: (2, 100)}
+        dists = grid_distances(pts)
+        loads = {1: 500, 2: 500, 3: 500, 4: 500, 5: 200, 6: 200}
+        two_trucks = TruckLimits(CAPACITY, max_trucks=2)
+        for name, router in heuristic_routers().items():
+            with self.subTest(router=name):
+                routes = router.route(loads, dists, two_trucks)
+                self.assertEqual(len(routes), 2)
+                self.assertEqual(delivered(routes), loads)
+
 
 class FleetLimitTest(unittest.TestCase):
     def test_exact_router_finds_the_best_plan_for_the_fleet(self) -> None:
@@ -248,6 +278,13 @@ class SavingsRouterTest(unittest.TestCase):
             plain = total_km(SavingsRouter().route(loads, distances, TRUCK), distances)
             improved = total_km(SavingsRouter(local_search=True).route(loads, distances, TRUCK), distances)
             self.assertLessEqual(improved, plain)
+
+    def test_does_not_merge_negative_saving_pairs(self) -> None:
+        non_metric = DistanceMatrix(
+            {(0, 1): 10, (1, 0): 10, (0, 2): 10, (2, 0): 10, (1, 2): 100, (2, 1): 100}
+        )
+        routes = SavingsRouter().route({1: 100, 2: 100}, non_metric, TRUCK)
+        self.assertEqual(total_km(routes, non_metric), 40)
 
 
 class ImproveRoutesTest(unittest.TestCase):

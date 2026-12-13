@@ -60,6 +60,33 @@ def split_off_full_trucks(
     return direct_trips, remaining
 
 
+def check_direct_trips(
+    direct_trips: Sequence[Route], distances: DistanceMatrix, truck: TruckLimits
+) -> None:
+    """Validate direct full-truck trips against route-length and fleet limits."""
+    for trip in direct_trips:
+        km = distances.route_km(trip)
+        if not truck.allows_route_km(km):
+            store_id = trip.stops[0].store_id
+            raise ValueError(
+                f"store {store_id} round trip ({km} km) exceeds max_route_km {truck.max_route_km}"
+            )
+    if not truck.allows_trucks(len(direct_trips)):
+        raise FleetTooSmallError(f"{len(direct_trips)} full trucks needed, fleet has {truck.max_trucks}")
+
+
+def check_reachable_stores(
+    loads: Mapping[StoreId, int], distances: DistanceMatrix, truck: TruckLimits
+) -> None:
+    """Reject any store whose single round trip already exceeds `max_route_km`."""
+    for store_id in sorted(loads):
+        km = path_km((store_id,), distances)
+        if not truck.allows_route_km(km):
+            raise ValueError(
+                f"store {store_id} round trip ({km} km) exceeds max_route_km {truck.max_route_km}"
+            )
+
+
 def path_km(stops: Sequence[StoreId], distances: DistanceMatrix) -> int:
     """Km of depot -> stops in order -> depot."""
     path = [DEPOT_ID, *stops, DEPOT_ID]

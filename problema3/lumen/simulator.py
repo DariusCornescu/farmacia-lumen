@@ -34,9 +34,10 @@ from lumen.view import NetworkView, SalesHistory
 
 @dataclass(frozen=True)
 class _Shipment:
-    """What left the depot today, and the depot stock from before it left."""
+    """What left the depot today, and the depot snapshots before and after shipping."""
 
     depot_before: LotStock
+    depot_after: LotStock
     deliveries: list[Delivery]
     routes: list[Route]
 
@@ -119,7 +120,8 @@ class Simulator:
             with_order = [kept_order for kept_order in orders if kept_order in kept or kept_order is order]
             retried = self._try_to_ship(with_order, view)
             if retried is None:
-                shipped = self._try_to_ship(kept, view)
+                # Restore the already-validated `shipped` depot state without re-running routing.
+                self._depot.restore(shipped.depot_after)
                 continue
             kept, shipped = with_order, retried
         assert shipped is not None
@@ -132,7 +134,7 @@ class Simulator:
         deliveries = self._allocator.allocate(self._depot, orders, view)
         loads = {delivery.store_id: delivery.units for delivery in deliveries if delivery.units > 0}
         if not loads:
-            return _Shipment(depot_before, deliveries, [])
+            return _Shipment(depot_before, self._depot.snapshot(), deliveries, [])
         distances = self._scenario.distances
         try:
             routes = self._router.route(loads, distances, self._truck)
@@ -140,7 +142,7 @@ class Simulator:
             self._depot.restore(depot_before)
             return None
         _check_routes(routes, loads, distances, self._truck)
-        return _Shipment(depot_before, deliveries, routes)
+        return _Shipment(depot_before, self._depot.snapshot(), deliveries, routes)
 
     def _undo(self, shipment: _Shipment | None) -> None:
         if shipment is not None:
@@ -195,6 +197,14 @@ class Simulator:
         unknown = set(store_ids) - set(self._stores)
         if unknown:
             raise ValueError(f"policy ordered for unknown stores: {sorted(unknown)}")
+        known_products = {product.id for product in self._scenario.products}
+        for order in orders:
+            product_ids = [line.product_id for line in order.lines]
+            if len(product_ids) != len(set(product_ids)):
+                raise ValueError(f"policy returned duplicate product lines for store {order.store_id}")
+            unknown_products = set(product_ids) - known_products
+            if unknown_products:
+                raise ValueError(f"policy ordered unknown products: {sorted(unknown_products)}")
         if any(line.units <= 0 for order in orders for line in order.lines):
             raise ValueError("policy returned an order line with a non-positive quantity")
 

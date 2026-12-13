@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 
 from lumen.domain import DistanceMatrix, Route, RouteStop, StoreId, TruckLimits
-from lumen.routing.base import FleetTooSmallError
+from lumen.routing.base import FleetTooSmallError, check_reachable_stores
 
 
 class DirectRouter:
@@ -15,6 +15,7 @@ class DirectRouter:
         distances: DistanceMatrix,
         truck: TruckLimits,
     ) -> list[Route]:
+        check_reachable_stores(loads, distances, truck)
         routes: list[Route] = []
         for store_id in sorted(loads):
             routes.extend(_trips_for_store(store_id, loads[store_id], truck.capacity_units))

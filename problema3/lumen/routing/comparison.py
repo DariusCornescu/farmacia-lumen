@@ -56,7 +56,8 @@ class RouterWithReference:
         self.gap.optimal_km += optimal_km
         if router_km == optimal_km:
             self.gap.days_at_optimum += 1
-        self.gap.worst_day_gap = max(self.gap.worst_day_gap, router_km / optimal_km - 1)
+        if optimal_km > 0:
+            self.gap.worst_day_gap = max(self.gap.worst_day_gap, router_km / optimal_km - 1)
 
 
 def _total_km(routes: list[Route], distances: DistanceMatrix) -> int:

@@ -13,7 +13,13 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
 from lumen.domain import DistanceMatrix, Route, StoreId, TruckLimits
-from lumen.routing.base import as_routes, path_km, split_off_full_trucks
+from lumen.routing.base import (
+    as_routes,
+    check_direct_trips,
+    check_reachable_stores,
+    path_km,
+    split_off_full_trucks,
+)
 from lumen.routing.local_search import Paths, improve_routes, merge_into_fleet
 
 Chromosome = tuple[StoreId, ...]
@@ -45,8 +51,10 @@ class GeneticRouter:
         truck: TruckLimits,
     ) -> list[Route]:
         direct_trips, remaining = split_off_full_trucks(loads, truck.capacity_units)
+        check_direct_trips(direct_trips, distances, truck)
         if not remaining:
             return direct_trips
+        check_reachable_stores(remaining, distances, truck)
         paths = _Evolution(remaining, distances, truck, self._settings).run()
         if self._settings.local_search:
             paths = improve_routes(paths, remaining, distances, truck)

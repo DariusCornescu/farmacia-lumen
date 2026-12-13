@@ -144,8 +144,9 @@ def read_logged_snapshot(db_path: Path, first_day: date) -> LogSnapshot:
             closing_stock=_keyed(
                 connection,
                 "SELECT data, id_magazin, id_produs, id_lot, cantitate FROM magazin_stoc_log "
-                f"WHERE data >= '{first_day.isoformat()}'",
+                "WHERE data >= ?",
                 key_columns=4,
+                params=(first_day.isoformat(),),
             ),
             sales=_keyed(
                 connection,
@@ -189,9 +190,14 @@ def format_check(result: CheckResult) -> str:
     return "\n".join(lines)
 
 
-def _keyed(connection: sqlite3.Connection, query: str, key_columns: int) -> Records:
+def _keyed(
+    connection: sqlite3.Connection,
+    query: str,
+    key_columns: int,
+    params: tuple[object, ...] = (),
+) -> Records:
     records: Records = {}
-    for row in connection.execute(query):
+    for row in connection.execute(query, params):
         value = row[key_columns:]
         records[row[:key_columns]] = value[0] if len(value) == 1 else value
     return records

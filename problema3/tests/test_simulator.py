@@ -146,6 +146,36 @@ class FleetLimitTest(unittest.TestCase):
         self.assertEqual(metrics.km_driven, 50 + 15 + 60)
         self.assertEqual(metrics.units_delivered, 10)
 
+    def test_failed_retry_does_not_rerun_routing_on_kept_orders(self) -> None:
+        from lumen.routing.comparison import RouterWithReference
+
+        wrapped = RouterWithReference(DirectRouter(), ExactRouter())
+        Simulator(
+            two_store_scenario(),
+            BothStoresPolicy(),
+            wrapped,
+            max_trucks=1,
+        ).run()
+        # Only the one accepted single-store plan should have reached the reference router.
+        self.assertEqual(wrapped.gap.days_compared, 1)
+
+    def test_duplicate_or_unknown_product_lines_are_rejected(self) -> None:
+        class DuplicateProductPolicy:
+            def plan(self, view: NetworkView) -> list[StoreOrder]:
+                return [StoreOrder(STORE.id, (OrderLine(PRODUCT.id, 2), OrderLine(PRODUCT.id, 3)))]
+
+        class UnknownProductPolicy:
+            def plan(self, view: NetworkView) -> list[StoreOrder]:
+                return [StoreOrder(STORE.id, (OrderLine(999, 2),))]
+
+        for bad_policy in (DuplicateProductPolicy(), UnknownProductPolicy()):
+            with self.assertRaises(ValueError):
+                Simulator(
+                    scenario(depot=(LotQuantity(FRESH_LOT, 10),), store=(), demand={}),
+                    bad_policy,
+                    DirectRouter(),
+                ).run()
+
 
 class SimulatorTest(unittest.TestCase):
     def test_same_day_delivery_is_sold_and_shortfall_counts_as_lost_sales(self) -> None:

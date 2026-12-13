@@ -57,6 +57,8 @@ def merge_into_fleet(
     while not truck.allows_trucks(trucks_taken + len(current)):
         merged = _cheapest_merge(current, loads, distances, truck)
         if merged is None:
+            merged = _dissolve_one_route(current, loads, distances, truck)
+        if merged is None:
             raise FleetTooSmallError(
                 f"{trucks_taken + len(current)} routes cannot be joined into {truck.max_trucks} trucks"
             )
@@ -108,4 +110,54 @@ def _cheapest_merge(
             if best_added_km is None or added_km < best_added_km:
                 others = [path for index, path in enumerate(paths) if index not in (first, second)]
                 best, best_added_km = [*others, joined], added_km
+    return best
+
+
+def _dissolve_one_route(
+    paths: Paths, loads: Mapping[StoreId, int], distances: DistanceMatrix, truck: TruckLimits
+) -> Paths | None:
+    """Try to empty one route by inserting each of its stops into the remaining routes."""
+    if len(paths) < 2:
+        return None
+    best: Paths | None = None
+    best_km: int | None = None
+    for index, victim in enumerate(paths):
+        targets = [list(path) for i, path in enumerate(paths) if i != index]
+        # Place the largest stops first (best-fit decreasing) so tight capacities pack cleanly.
+        ordered_stops = sorted(victim, key=lambda store: (-loads[store], store))
+        feasible = True
+        for store in ordered_stops:
+            placement = _cheapest_insertion(targets, store, loads, distances, truck)
+            if placement is None:
+                feasible = False
+                break
+            target_idx, extended = placement
+            targets[target_idx] = extended
+        if not feasible:
+            continue
+        optimised = [two_opt(path, distances) for path in targets]
+        km = _total_km(optimised, distances)
+        if best_km is None or km < best_km:
+            best, best_km = optimised, km
+    return best
+
+
+def _cheapest_insertion(
+    targets: Paths,
+    store: StoreId,
+    loads: Mapping[StoreId, int],
+    distances: DistanceMatrix,
+    truck: TruckLimits,
+) -> tuple[int, list[StoreId]] | None:
+    best: tuple[int, list[StoreId]] | None = None
+    best_added_km: int | None = None
+    for idx, target in enumerate(targets):
+        base_km = path_km(target, distances)
+        for pos in range(len(target) + 1):
+            candidate = target[:pos] + [store] + target[pos:]
+            if not is_feasible_path(candidate, loads, distances, truck):
+                continue
+            added = path_km(candidate, distances) - base_km
+            if best_added_km is None or added < best_added_km:
+                best, best_added_km = (idx, candidate), added
     return best

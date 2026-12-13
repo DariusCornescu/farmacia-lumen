@@ -5,7 +5,13 @@ from __future__ import annotations
 from collections.abc import Mapping
 
 from lumen.domain import DEPOT_ID, DistanceMatrix, Route, StoreId, TruckLimits
-from lumen.routing.base import FleetTooSmallError, as_routes, split_off_full_trucks
+from lumen.routing.base import (
+    FleetTooSmallError,
+    as_routes,
+    check_direct_trips,
+    check_reachable_stores,
+    split_off_full_trucks,
+)
 
 DEFAULT_MAX_STORES = 10
 
@@ -25,6 +31,10 @@ class ExactRouter:
         truck: TruckLimits,
     ) -> list[Route]:
         direct_trips, remaining = split_off_full_trucks(loads, truck.capacity_units)
+        check_direct_trips(direct_trips, distances, truck)
+        if not remaining:
+            return direct_trips
+        check_reachable_stores(remaining, distances, truck)
         if len(remaining) > self._max_stores:
             raise TooManyStoresError(
                 f"{len(remaining)} stores to route, the exact router handles {self._max_stores}"

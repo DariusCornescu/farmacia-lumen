@@ -15,7 +15,13 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
 from lumen.domain import DEPOT_ID, DistanceMatrix, LocationId, Route, StoreId, TruckLimits
-from lumen.routing.base import as_routes, path_km, split_off_full_trucks
+from lumen.routing.base import (
+    as_routes,
+    check_direct_trips,
+    check_reachable_stores,
+    path_km,
+    split_off_full_trucks,
+)
 from lumen.routing.local_search import merge_into_fleet, two_opt
 
 Paths = list[list[StoreId]]
@@ -42,8 +48,10 @@ class AcoRouter:
         truck: TruckLimits,
     ) -> list[Route]:
         direct_trips, remaining = split_off_full_trucks(loads, truck.capacity_units)
+        check_direct_trips(direct_trips, distances, truck)
         if not remaining:
             return direct_trips
+        check_reachable_stores(remaining, distances, truck)
         colony = _Colony(remaining, distances, truck, self._settings)
         paths = [two_opt(path, distances) for path in colony.search()]
         paths = merge_into_fleet(paths, remaining, distances, truck, trucks_taken=len(direct_trips))
@@ -73,6 +81,8 @@ class _Colony:
     def search(self) -> Paths:
         best = self._build_solution(use_pheromone=False)
         best_km = self._total_km(best)
+        if best_km == 0:
+            return best
         self._set_pheromone_limits(best_km)
         self._pheromone = {edge: self._pheromone_max for edge in self._attractiveness}
 
@@ -92,14 +102,14 @@ class _Colony:
         attractiveness: dict[tuple[LocationId, LocationId], float] = {}
         for origin in self._stores:
             # A new route starts best at a far store: nearer ones can be picked up on the way.
-            attractiveness[(DEPOT_ID, origin)] = float(km(DEPOT_ID, origin))
+            attractiveness[(DEPOT_ID, origin)] = max(float(km(DEPOT_ID, origin)), 1.0)
             # Going back to the depot saves nothing, so it gets the smallest positive value.
             attractiveness[(origin, DEPOT_ID)] = 1.0
             for destination in self._stores:
                 if destination == origin:
                     continue
                 saving = km(DEPOT_ID, origin) + km(DEPOT_ID, destination) - km(origin, destination)
-                attractiveness[(origin, destination)] = saving + 1.0
+                attractiveness[(origin, destination)] = max(float(saving), 0.0) + 1.0
         return attractiveness
 
     def _build_solution(self, use_pheromone: bool) -> Paths:
@@ -171,6 +181,8 @@ class _Colony:
             self._pheromone[edge] = max(self._pheromone[edge] * keep, self._pheromone_min)
 
     def _reinforce(self, paths: Paths, km: int) -> None:
+        if km <= 0:
+            return
         for path in paths:
             locations = [DEPOT_ID, *path, DEPOT_ID]
             for edge in zip(locations, locations[1:]):

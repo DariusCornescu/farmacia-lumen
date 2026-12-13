@@ -5,7 +5,13 @@ from __future__ import annotations
 from collections.abc import Mapping
 
 from lumen.domain import DEPOT_ID, DistanceMatrix, Route, StoreId, TruckLimits
-from lumen.routing.base import as_routes, is_feasible_path, split_off_full_trucks
+from lumen.routing.base import (
+    as_routes,
+    check_direct_trips,
+    check_reachable_stores,
+    is_feasible_path,
+    split_off_full_trucks,
+)
 from lumen.routing.local_search import Paths, improve_routes, merge_into_fleet
 
 
@@ -20,6 +26,8 @@ class SavingsRouter:
         truck: TruckLimits,
     ) -> list[Route]:
         direct_trips, remaining = split_off_full_trucks(loads, truck.capacity_units)
+        check_direct_trips(direct_trips, distances, truck)
+        check_reachable_stores(remaining, distances, truck)
         paths = _join_by_savings(remaining, distances, truck)
         if self._local_search:
             paths = improve_routes(paths, remaining, distances, truck)
@@ -54,7 +62,12 @@ def _pairs_by_saving(
             - distances.km(first, second)
         )
 
-    pairs = [(a, b) for index, a in enumerate(stores) for b in stores[index + 1 :]]
+    pairs = [
+        (a, b)
+        for index, a in enumerate(stores)
+        for b in stores[index + 1 :]
+        if saving((a, b)) > 0
+    ]
     return sorted(pairs, key=saving, reverse=True)
 
 
