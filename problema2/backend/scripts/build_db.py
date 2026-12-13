@@ -175,7 +175,9 @@ def build_aggregates(conn: sqlite3.Connection) -> None:
         if not table_exists(conn, name):
             conn.execute(statement)
     # Stock history is rebuilt day by day in Python, so it has its own builder.
-    if not table_exists(conn, "agg_stock_month"):
+    if not table_exists(conn, "agg_stock_month") or not table_exists(conn, "agg_stock_snapshot"):
+        conn.execute("DROP TABLE IF EXISTS agg_stock_month")
+        conn.execute("DROP TABLE IF EXISTS agg_stock_snapshot")
         build_stock_tables(conn)
     for statement in AGGREGATE_INDEXES:
         conn.execute(statement)
