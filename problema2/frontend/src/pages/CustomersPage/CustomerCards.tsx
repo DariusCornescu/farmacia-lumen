@@ -23,7 +23,16 @@ interface Filters {
 export function CustomerKpis({ county, months }: Filters) {
   const query = useCustomers<CustomerSummary>("summary", { county, months });
   const data = query.data;
-  if (query.isError) return <p role="alert">Indicatorii nu au putut fi încărcați.</p>;
+  if (query.isError) {
+    return (
+      <div role="alert" className={styles.kpiError}>
+        <p>Indicatorii nu au putut fi încărcați.</p>
+        <button type="button" onClick={() => query.refetch()}>
+          Încearcă din nou
+        </button>
+      </div>
+    );
+  }
   const cards = [
     { label: "Membri cu card", value: formatInt(data?.members), detail: "la sfârșitul datelor" },
     {

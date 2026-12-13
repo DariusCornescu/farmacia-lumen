@@ -57,6 +57,7 @@ const POINT_RADIUS = 5;
 const TOOLTIP_WIDTH = 240;
 const TOOLTIP_HEIGHT = 200;
 const COUNTY_TIP_WIDTH = 200;
+const COUNTY_TIP_HEIGHT = 76;
 const LABEL_SCREEN_PX = 8; // smallest size, in screen pixels, at which a value on the map stays readable
 const DOT_SCREEN_PX = 3.2;
 const COUNTRY_DOT_SCALE = 0.7; // at country level the counties tell the story, so store points step back
@@ -141,8 +142,10 @@ export function RomaniaMap(props: Props) {
     if (!wrapper) return;
     const box = wrapper.getBoundingClientRect();
     const left = Math.min(Math.max(clientX - box.left + 14, 8), box.width - COUNTY_TIP_WIDTH - 8);
+    const below = clientY - box.top + 16;
+    const top = below + COUNTY_TIP_HEIGHT > box.height ? Math.max(clientY - box.top - COUNTY_TIP_HEIGHT - 12, 8) : below;
     const county = countyBySlug.get(shape.slug) ?? null;
-    setCountyHover({ name: county?.name ?? shape.name, county, left, top: clientY - box.top + 16 });
+    setCountyHover({ name: county?.name ?? shape.name, county, left, top });
   };
 
   const showCountyTipAtCenter = (shape: CountyShape, element: Element) => {

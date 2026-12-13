@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { Link, Navigate, Route, Routes, useLocation } from "react-router-dom";
 
 import { Layout } from "./components/Layout";
 import { StatusMessage } from "./components/StatusMessage";
@@ -20,7 +20,7 @@ function AnalysesRedirect() {
 
 function NotFound() {
   return (
-    <StatusMessage title="Pagina nu există" action={<a href="/harta">Mergi la hartă</a>}>
+    <StatusMessage title="Pagina nu există" action={<Link to="/harta">Mergi la hartă</Link>}>
       Adresa nu duce nicăieri. Alege o pagină din antet.
     </StatusMessage>
   );

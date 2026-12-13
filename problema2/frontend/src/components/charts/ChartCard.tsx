@@ -22,6 +22,11 @@ export function ChartCard<T>({ title, subtitle, query, isEmpty, controls, childr
   const [enlarged, setEnlarged] = useState(false);
   const data = query.data;
 
+  const openIfUnselected = () => {
+    if (window.getSelection()?.toString()) return;
+    setEnlarged(true);
+  };
+
   let body: React.ReactNode;
   if (query.isError) {
     body = (
@@ -38,14 +43,9 @@ export function ChartCard<T>({ title, subtitle, query, isEmpty, controls, childr
     body = <p className={styles.state}>Nu există date pentru perioada și filtrele alese.</p>;
   } else {
     body = (
-      <button
-        type="button"
-        className={styles.chartButton}
-        onClick={() => setEnlarged(true)}
-        aria-label={`Mărește graficul: ${title}`}
-      >
+      <div className={styles.chartArea} onClick={openIfUnselected}>
         {children(data, "card")}
-      </button>
+      </div>
     );
   }
 
@@ -59,7 +59,12 @@ export function ChartCard<T>({ title, subtitle, query, isEmpty, controls, childr
         <div className={styles.actions}>
           {controls}
           {data !== undefined && !query.isError && !isEmpty(data) && (
-            <button type="button" className={styles.enlarge} onClick={() => setEnlarged(true)} aria-hidden="true" tabIndex={-1}>
+            <button
+              type="button"
+              className={styles.enlarge}
+              onClick={() => setEnlarged(true)}
+              aria-label={`Mărește graficul: ${title}`}
+            >
               <span aria-hidden="true">⤢</span> Mărește
             </button>
           )}

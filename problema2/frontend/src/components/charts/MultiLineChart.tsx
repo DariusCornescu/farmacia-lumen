@@ -72,7 +72,8 @@ export function MultiLineChart({ series, months, format, monthName, label, size 
   const describe = (index: number) =>
     `${monthName(months[index])}: ` +
     series.map((s) => `${s.label} ${s.values[index] === null ? "—" : format(s.values[index] as number)}`).join(" · ");
-  const readout = hovered !== null ? { text: describe(hovered), x: centerOf(hovered) } : null;
+  const readout =
+    hovered !== null && hovered < months.length ? { text: describe(hovered), x: centerOf(hovered) } : null;
 
   return (
     <div className={styles.wrapper}>

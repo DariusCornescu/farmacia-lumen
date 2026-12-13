@@ -29,14 +29,11 @@
   color: var(--color-text-muted);
 }
 
-.chartButton {
+.chartArea {
   position: relative;
   display: block;
   width: 100%;
-  padding: 0;
-  border: 0;
   border-radius: var(--radius-md);
-  background: transparent;
   cursor: zoom-in;
 }
 
@@ -64,7 +61,7 @@
 }
 
 .enlarge:hover,
-.card:has(.chartButton:hover) .enlarge {
+.card:has(.chartArea:hover) .enlarge {
   color: var(--color-accent);
   border-color: var(--color-accent);
 }

@@ -86,9 +86,7 @@ export function MapPage() {
       <section className={styles.mapCard} aria-label="Hartă">
         <div className={styles.toolbar}>
           <div className={styles.measure}>
-            <span className={styles.measureLabel} id="masura-harta">
-              Colorează harta după
-            </span>
+            <span className={styles.measureLabel}>Colorează harta după</span>
             <SegmentedControl label="Colorează harta după" options={MEASURE_OPTIONS} value={measure} onChange={setMeasure} />
           </div>
           <p className={styles.hint}>
