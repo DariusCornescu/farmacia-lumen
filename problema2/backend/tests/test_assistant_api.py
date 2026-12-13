@@ -68,6 +68,8 @@ def test_first_answer_starts_a_session(client, model):
         {"page": "admin"},
         {"months": 12},
         {"question": "a"},
+        {"question": "   "},
+        {"question": "<<<"},
         {"question": "x" * 501},
         {"page": "analize"},
         {"section": "stoc"},
@@ -111,6 +113,8 @@ def test_history_reaches_the_model(client, model):
         [{**EARLIER, "answer": "x" * 1_300}],
         [{**EARLIER, "question": "x" * 501}],
         [{**EARLIER, "page": "admin"}],
+        [{**EARLIER, "page": "harta", "section": "stoc"}],
+        [{**EARLIER, "page": "analize", "section": None}],
         [{**EARLIER, "answer": ""}],
     ],
 )
@@ -162,11 +166,23 @@ def test_session_quota_stops_one_browser_and_not_another(client, model):
 
 
 def test_a_forged_session_id_gets_a_fresh_one(client, model):
-    """A cookie that is not a session id the server could have made is replaced."""
-    client.cookies.set("lumen_assistant", "../../etc", path="/api/assistant")
+    """Any cookie not signed by the server (even a well-formed 22-char id) is replaced."""
+    for forged in ("../../etc", "a" * 22, f"{'a' * 22}.0000000000000000"):
+        client.cookies.clear()
+        client.cookies.set("lumen_assistant", forged, path="/api/assistant")
+        response = client.post("/api/assistant", json=QUESTION)
+        assert response.status_code == 200
+        assert "lumen_assistant=" in response.headers["set-cookie"]
+
+
+def test_context_too_large_does_not_charge_quota(client, model, monkeypatch):
+    from app.services.assistant import context as context_mod
+
+    monkeypatch.setattr(context_mod, "MAX_CONTEXT_CHARS", 10)
     response = client.post("/api/assistant", json=QUESTION)
-    assert response.status_code == 200
-    assert "lumen_assistant=" in response.headers["set-cookie"]
+    assert response.status_code == 503
+    assert model == []
+    assert limits.gate.server_minute.hits == {}
 
 
 def test_spent_budget_turns_questions_away(client, model):

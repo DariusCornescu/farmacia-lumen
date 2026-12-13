@@ -95,3 +95,30 @@ def test_unknown_page_or_section_is_refused(conn, network):
         build_context(conn, PageView("admin", None, scope, period), network)
     with pytest.raises(ValueError):
         build_context(conn, PageView("analize", "salarii", scope, period), network)
+
+
+def test_active_page_filters_and_extra_series_flow_into_context(conn, network):
+    from app.repositories.products import find_category
+
+    scope, period = resolve_scope(network, None, None), resolve_period(6)
+
+    map_profit = json.loads(
+        build_context(conn, PageView("harta", None, scope, period, measure="profit"), network)
+    )
+    assert map_profit["rezumat"]["measure"] == "profit"
+
+    supplements = find_category(conn, "suplimente")
+    charts_filtered = json.loads(
+        build_context(conn, PageView("grafice", None, scope, period, category=supplements), network)
+    )
+    assert charts_filtered["venit_pe_luni"]["category"]["slug"] == "suplimente"
+    assert {"bonuri_pe_luni", "unitati_pe_luni"} <= charts_filtered.keys()
+
+    overstock = json.loads(
+        build_context(conn, PageView("analize", "stoc", scope, period, statuses=("mult",)), network)
+    )
+    assert overstock["produse_cu_probleme"]["statuses"] == ["mult"]
+    assert all(row["status"] == "mult" for row in overstock["produse_cu_probleme"]["rows"])
+
+    customers_country = json.loads(build_context(conn, PageView("clienti", None, scope, period), network))
+    assert "varste_pe_judete" in customers_country

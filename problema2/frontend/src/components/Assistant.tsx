@@ -1,6 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
 import { useEffect, useId, useRef, useState } from "react";
-import { useLocation } from "react-router-dom";
+import { useLocation, useSearchParams } from "react-router-dom";
 
 import { apiPost } from "../api/client";
 import type { AssistantAnswer } from "../api/types";
@@ -14,7 +14,10 @@ import {
   viewLabel,
   type AssistantTurn,
 } from "../lib/assistant";
+import { parseStatuses, STATUS_PARAM } from "../pages/AnalysesPage/stockView";
 import { useAppMeta } from "../state/MetaContext";
+import { useCategory } from "../state/useCategory";
+import { useMeasure } from "../state/useMeasure";
 import { usePeriod } from "../state/usePeriod";
 import { useScope } from "../state/useScope";
 import styles from "./Assistant.module.css";
@@ -37,6 +40,9 @@ export function Assistant() {
   const view = assistantView(useLocation().pathname);
   const { scope, county, store, found } = useScope(meta);
   const { period } = usePeriod(meta);
+  const { measure } = useMeasure();
+  const { category } = useCategory(meta);
+  const [searchParams] = useSearchParams();
 
   const [open, setOpen] = useState(false);
   const [question, setQuestion] = useState("");
@@ -44,6 +50,7 @@ export function Assistant() {
   const launcherRef = useRef<HTMLButtonElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const logRef = useRef<HTMLDivElement>(null);
+  const wasOpenRef = useRef(false);
   const titleId = useId();
   const inputId = useId();
 
@@ -52,7 +59,12 @@ export function Assistant() {
   });
 
   useEffect(() => {
-    if (open) inputRef.current?.focus();
+    if (open) {
+      inputRef.current?.focus();
+    } else if (wasOpenRef.current) {
+      launcherRef.current?.focus();
+    }
+    wasOpenRef.current = open;
   }, [open]);
 
   useEffect(() => {
@@ -63,14 +75,16 @@ export function Assistant() {
   if (!view || !found) return null;
 
   const place = store?.name ?? county?.name ?? "Toată rețeaua";
-  const context = `${viewLabel(view)} · ${place} · ${period.length} luni`;
+  const hasCategoryFilter = view.page === "grafice" || (view.page === "analize" && view.section === "stoc");
+  const activeCategory = hasCategoryFilter ? category : null;
+  const rawStatuses = view.page === "analize" && view.section === "stoc" ? searchParams.get(STATUS_PARAM) : null;
+  const stockStatuses = rawStatuses ? parseStatuses(rawStatuses) : null;
+  const contextParts = [viewLabel(view), place, ...(activeCategory ? [activeCategory.name] : []), `${period.length} luni`];
+  const context = contextParts.join(" · ");
   const trimmed = question.trim();
   const canSend = trimmed.length >= 3 && !ask.isPending;
 
-  const close = () => {
-    setOpen(false);
-    launcherRef.current?.focus();
-  };
+  const close = () => setOpen(false);
 
   const send = (text: string) => {
     // One question is in flight at a time, so one past the last id is unique, also after a reset.
@@ -90,6 +104,9 @@ export function Assistant() {
         county: scope.level === "county" ? scope.county : null,
         store: scope.level === "store" ? scope.store : null,
         months: period.length,
+        ...(view.page === "harta" ? { measure } : {}),
+        ...(activeCategory ? { category: activeCategory.slug } : {}),
+        ...(stockStatuses ? { statuses: stockStatuses } : {}),
         question: text,
         history,
       },
@@ -126,7 +143,10 @@ export function Assistant() {
       className={styles.panel}
       aria-labelledby={titleId}
       onKeyDown={(event) => {
-        if (event.key === "Escape") close();
+        if (event.key === "Escape") {
+          event.stopPropagation();
+          close();
+        }
       }}
     >
       <header className={styles.header}>
@@ -161,7 +181,7 @@ export function Assistant() {
           <div className={styles.intro}>
             <p>Răspund doar din cifrele acestei pagini, la nivelul și perioada alese.</p>
             <ul className={styles.suggestions}>
-              {suggestedQuestions(view).map((suggestion) => (
+              {suggestedQuestions(view, scope.level).map((suggestion) => (
                 <li key={suggestion}>
                   <button
                     type="button"

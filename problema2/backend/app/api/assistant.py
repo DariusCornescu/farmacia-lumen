@@ -1,8 +1,12 @@
 """Assistant endpoint: one question about the page the person is looking at."""
 
+import hashlib
+import hmac
 import logging
+import os
 import re
 import secrets
+import sqlite3
 
 from fastapi import APIRouter, HTTPException, Request, Response
 
@@ -10,9 +14,15 @@ from app.api.deps import Connection, StoresDep
 from app.config import PERIOD_OPTIONS
 from app.domain.periods import resolve_period
 from app.domain.scope import Store, UnknownScopeError, resolve_scope
+from app.repositories.products import find_category
 from app.schemas import AssistantAnswer, AssistantQuestion
 from app.services.assistant import runner
-from app.services.assistant.context import ContextTooLarge, PageView, build_context
+from app.services.assistant.context import (
+    DEFAULT_STOCK_STATUSES,
+    ContextTooLarge,
+    PageView,
+    build_context,
+)
 from app.services.assistant.guard import check_answer
 from app.services.assistant.limits import Refused, gate
 from app.services.assistant.prompt import INSTRUCTIONS_PATH, build_prompt
@@ -22,13 +32,29 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/assistant", tags=["assistant"])
 
 # Quotas are kept per browser session, not per address: behind the dev proxy every visitor
-# arrives from 127.0.0.1. The id is random and means nothing beyond "the same browser".
+# arrives from 127.0.0.1. Cookies carry an HMAC signature so clients cannot invent session ids.
 SESSION_COOKIE = "lumen_assistant"
 SESSION_ID = re.compile(r"^[A-Za-z0-9_-]{22}$")
 SESSION_MAX_AGE = 30 * 24 * 60 * 60
+_SESSION_SECRET = (
+    os.environ.get("LUMEN_ASSISTANT_SESSION_SECRET", "").encode("utf-8") or secrets.token_bytes(32)
+)
 
 
-def page_view(body: AssistantQuestion, stores: list[Store]) -> PageView:
+def _sign_session(session_id: str) -> str:
+    tag = hmac.new(_SESSION_SECRET, session_id.encode("ascii"), hashlib.sha256).hexdigest()[:16]
+    return f"{session_id}.{tag}"
+
+
+def _verify_session(cookie_value: str) -> str | None:
+    session_id, sep, tag = cookie_value.partition(".")
+    if not sep or not SESSION_ID.match(session_id):
+        return None
+    expected = hmac.new(_SESSION_SECRET, session_id.encode("ascii"), hashlib.sha256).hexdigest()[:16]
+    return session_id if hmac.compare_digest(tag, expected) else None
+
+
+def page_view(conn: sqlite3.Connection, body: AssistantQuestion, stores: list[Store]) -> PageView:
     """Turn the request into the view it describes, refusing combinations no page has."""
     if (body.page == "analize") != (body.section is not None):
         raise HTTPException(status_code=422, detail="section goes with the 'analize' page and only with it")
@@ -36,20 +62,31 @@ def page_view(body: AssistantQuestion, stores: list[Store]) -> PageView:
         raise HTTPException(status_code=422, detail=f"months must be one of {list(PERIOD_OPTIONS)}")
     try:
         scope = resolve_scope(stores, body.county, body.store)
-    except UnknownScopeError as error:
+        category = find_category(conn, body.category) if body.category else None
+    except (UnknownScopeError, LookupError) as error:
         raise HTTPException(status_code=404, detail=str(error)) from error
-    return PageView(body.page, body.section, scope, resolve_period(body.months))
+    measure = body.measure or "revenue"
+    statuses = tuple(dict.fromkeys(body.statuses)) if body.statuses else DEFAULT_STOCK_STATUSES
+    return PageView(
+        body.page,
+        body.section,
+        scope,
+        resolve_period(body.months),
+        measure=measure,
+        category=category,
+        statuses=statuses,
+    )
 
 
 def session_of(request: Request, response: Response) -> str:
-    """The browser's session id from its cookie, or a new one sent back as a cookie."""
-    current = request.cookies.get(SESSION_COOKIE, "")
-    if SESSION_ID.match(current):
-        return current
+    """The browser's verified session id from its cookie, or a new signed one sent back as a cookie."""
+    verified = _verify_session(request.cookies.get(SESSION_COOKIE, ""))
+    if verified is not None:
+        return verified
     session = secrets.token_urlsafe(16)
     response.set_cookie(
         SESSION_COOKIE,
-        session,
+        _sign_session(session),
         max_age=SESSION_MAX_AGE,
         path="/api/assistant",
         httponly=True,
@@ -63,12 +100,17 @@ def session_of(request: Request, response: Response) -> str:
 def ask(
     body: AssistantQuestion, request: Request, response: Response, conn: Connection, stores: StoresDep
 ) -> AssistantAnswer:
-    view = page_view(body, stores)
+    view = page_view(conn, body, stores)
     session = session_of(request, response)
 
     try:
+        figures = build_context(conn, view, stores)
+    except ContextTooLarge as error:
+        logger.error("assistant context over the cap: %s", error)
+        raise HTTPException(status_code=503, detail="the assistant is not available right now") from error
+
+    try:
         with gate.admit(session):
-            figures = build_context(conn, view, stores)
             try:
                 prompt = build_prompt(view, figures, body.question, body.history)
                 reply = runner.run_model(prompt, INSTRUCTIONS_PATH)
@@ -87,9 +129,6 @@ def ask(
             detail=refusal.detail,
             headers={"Retry-After": str(refusal.retry_after)},
         ) from refusal
-    except ContextTooLarge as error:
-        logger.error("assistant context over the cap: %s", error)
-        raise HTTPException(status_code=503, detail="the assistant is not available right now") from error
 
     checked = check_answer(reply.text, figures)
     logger.info(

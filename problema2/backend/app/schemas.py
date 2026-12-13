@@ -2,7 +2,7 @@
 
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 Measure = Literal["revenue", "profit", "target"]
 Metric = Literal["revenue", "units"]
@@ -678,6 +678,12 @@ class AssistantTurn(BaseModel):
     # The guard cuts answers to 1 200 characters and may add " …".
     answer: str = Field(min_length=1, max_length=1_210)
 
+    @model_validator(mode="after")
+    def validate_page_section(self) -> "AssistantTurn":
+        if (self.page == "analize") != (self.section is not None):
+            raise ValueError("section goes with the 'analize' page and only with it")
+        return self
+
 
 class AssistantQuestion(BaseModel):
     page: AssistantPage
@@ -685,9 +691,19 @@ class AssistantQuestion(BaseModel):
     county: str | None = Field(default=None, max_length=60)
     store: str | None = Field(default=None, max_length=60)
     months: int
+    measure: Measure | None = None
+    category: str | None = Field(default=None, max_length=60)
+    statuses: list[StockStatus] | None = None
     question: str = Field(min_length=3, max_length=500)
     # The last few exchanges, oldest first, so a follow-up such as "try again" can be understood.
     history: list[AssistantTurn] = Field(default_factory=list, max_length=3)
+
+    @model_validator(mode="after")
+    def validate_cleaned_question(self) -> "AssistantQuestion":
+        cleaned = " ".join(self.question.replace("<", " ").replace(">", " ").split())
+        if len(cleaned) < 3:
+            raise ValueError("question must contain at least 3 usable characters")
+        return self
 
 
 class AssistantAnswer(BaseModel):
@@ -700,8 +716,8 @@ class ProductFigures(BaseModel):
     revenue: float
     units: int
     profit: float
-    # Profit over net revenue, in percent.
-    margin_pct: float
+    # Profit over net revenue, in percent; None when net revenue is zero or negative.
+    margin_pct: float | None
 
 
 class ProductExtremes(BaseModel):

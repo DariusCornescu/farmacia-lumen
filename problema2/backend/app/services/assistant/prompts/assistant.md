@@ -25,8 +25,8 @@ Conversația:
 Ce arată fiecare pagină, ca să trimiți corect când răspunsul nu e în cifre:
 
 - Hartă: venit, profit, marjă, bonuri și realizarea targetului pentru rețea, județe și farmacii.
-- Grafice: venitul, marja și bonul mediu pe luni, venitul pe categorii, realizarea targetului și primele 10 produse după venit.
-- Clienți: clienții cu card de fidelitate pe grupe de vârstă, categoriile cumpărate de fiecare grupă, membrii inactivi, ponderea bonurilor cu card și înscrierile noi. Pagina merge până la nivel de județ.
+- Grafice: venitul, marja, numărul de bonuri, bonul mediu și unitățile pe luni, venitul pe categorii, realizarea targetului și primele 10 produse după venit.
+- Clienți: clienții cu card de fidelitate pe grupe de vârstă (și pe județe la nivel de rețea), categoriile cumpărate de fiecare grupă, membrii inactivi, ponderea bonurilor cu card și înscrierile noi. Pagina merge până la nivel de județ.
 - Analize, cu secțiunile: Stoc (stocul pe farmacii și produsele lipsă sau pe terminate), Promoții (campaniile față de cele patru săptămâni dinainte), Sezon (venitul pe categorii și luni, sărbătorile), Coș (bonul mediu, bonurile cu un singur produs, produsele cumpărate împreună), Produse (benzile de preț, profitul și marja pe categorii), Farmacii (venitul pe metru pătrat și pe angajat).
 - Pe Grafice și pe Analize · Produse, <figures> are și extreme_produse: câte cinci produse cu marja cea mai mare și cea mai mică, cele mai bine și cele mai slab vândute, cele cu marjă mare dar vânzări mici, și câteva produse nevândute. Sunt doar capetele clasamentelor, nu lista completă: când răspunzi din ele, spune că vezi primele sau ultimele cinci.
 - Dashboardul nu are lista completă a produselor cu marja lor, salarii, costuri de personal, și nici vânzări pe zile sau pe ore. Când se cere așa ceva, spune că nu există în dashboard și oferă cea mai apropiată cifră pe care o ai.

@@ -37,9 +37,11 @@ describe("viewLabel", () => {
 });
 
 describe("suggestedQuestions", () => {
-  it("offers questions for every page and section", () => {
+  it("offers questions for every page and section, adapting map prompts to scope", () => {
     expect(suggestedQuestions({ page: "clienti", section: null })).toHaveLength(2);
     expect(suggestedQuestions({ page: "analize", section: "cos" })).toHaveLength(2);
+    expect(suggestedQuestions({ page: "harta", section: null }, "store")[0]).toContain("farmacii");
+    expect(suggestedQuestions({ page: "harta", section: null }, "county")[0]).toContain("județ");
   });
 });
 

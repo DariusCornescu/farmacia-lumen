@@ -21,6 +21,10 @@ SECTION_NAMES = {
 }
 
 
+MEASURE_NAMES = {"revenue": "venit", "profit": "profit", "target": "realizare target"}
+STOCK_STATUS_NAMES = {"lipsa": "lipsă", "putin": "puțin", "bine": "bine", "mult": "prea mult"}
+
+
 def describe_view(view: PageView) -> str:
 
     page = PAGE_NAMES[view.page]
@@ -44,7 +48,15 @@ def describe_view(view: PageView) -> str:
     else:
         period += ", fără comparație cu anul anterior"
 
-    return f"Pagina: {page}\nNivel: {where}\nPerioada: {period}"
+    lines = [f"Pagina: {page}", f"Nivel: {where}", f"Perioada: {period}"]
+    if view.page == "harta":
+        lines.append(f"Măsura pe hartă: {MEASURE_NAMES[view.measure]}")
+    if view.category is not None:
+        lines.append(f"Categorie filtrată: {view.category.name}")
+    if view.page == "analize" and view.section == "stoc":
+        labels = ", ".join(STOCK_STATUS_NAMES.get(s, s) for s in view.statuses)
+        lines.append(f"Stări stoc afișate: {labels}")
+    return "\n".join(lines)
 
 
 def clean_question(question: str) -> str:

@@ -68,6 +68,22 @@ describe("Assistant", () => {
     });
   });
 
+  it("forwards active page filters such as stock status and map measure", async () => {
+    const fetchMock = respondWith(200, { answer: "Produse cu stoc mare." });
+    renderAt("/analize/stoc/judet/cluj?stare=mult");
+
+    fireEvent.click(screen.getByRole("button", { name: "Întreabă despre pagină" }));
+    fireEvent.change(screen.getByLabelText("Întrebarea ta"), { target: { value: "Ce are stoc mare?" } });
+    fireEvent.click(screen.getByRole("button", { name: "Trimite" }));
+
+    expect(await screen.findByText("Produse cu stoc mare.")).toBeInTheDocument();
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toMatchObject({
+      page: "analize",
+      section: "stoc",
+      statuses: ["mult"],
+    });
+  });
+
   it("sends the earlier exchange with a follow-up, and forgets it after a new conversation", async () => {
     const fetchMock = respondWith(200, { answer: "Marja e doar pe categorii." });
     renderAt("/analize/stoc/judet/cluj");
@@ -115,14 +131,23 @@ describe("Assistant", () => {
     expect(screen.getByRole("button", { name: "Trimite" })).toBeDisabled();
   });
 
-  it("closes with Escape and stays hidden on an unknown address", () => {
-    const { unmount } = renderAt("/harta");
-    fireEvent.click(screen.getByRole("button", { name: "Întreabă despre pagină" }));
-    fireEvent.keyDown(screen.getByLabelText("Întrebarea ta"), { key: "Escape" });
-    expect(screen.getByRole("button", { name: "Întreabă despre pagină" })).toBeInTheDocument();
-    unmount();
+  it("closes with Escape without bubbling to window, restores focus, and stays hidden on unknown address", () => {
+    const windowListener = vi.fn();
+    window.addEventListener("keydown", windowListener);
+    try {
+      const { unmount } = renderAt("/harta");
+      fireEvent.click(screen.getByRole("button", { name: "Întreabă despre pagină" }));
+      fireEvent.keyDown(screen.getByLabelText("Întrebarea ta"), { key: "Escape" });
+      const launcher = screen.getByRole("button", { name: "Întreabă despre pagină" });
+      expect(launcher).toBeInTheDocument();
+      expect(launcher).toHaveFocus();
+      expect(windowListener).not.toHaveBeenCalled();
+      unmount();
 
-    renderAt("/nimic");
-    expect(screen.queryByRole("button", { name: "Întreabă despre pagină" })).toBeNull();
+      renderAt("/nimic");
+      expect(screen.queryByRole("button", { name: "Întreabă despre pagină" })).toBeNull();
+    } finally {
+      window.removeEventListener("keydown", windowListener);
+    }
   });
 });

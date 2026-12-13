@@ -12,6 +12,8 @@ from pydantic import BaseModel
 
 from app.domain.periods import Period
 from app.domain.scope import Scope, Store, resolve_scope
+from app.repositories.products import Category
+from app.schemas import Measure
 from app.services import charts as charts_service
 from app.services import customer_activity
 from app.services import customers as customer_service
@@ -23,12 +25,13 @@ from app.services.assistant.extremes import product_extremes
 PAGES = ("harta", "grafice", "clienti", "analize")
 SECTIONS = ("stoc", "promotii", "sezon", "cos", "produse", "farmacii")
 
-# Input cap: about 4 000 tokens of figures. Every page fits under it (tests/test_assistant_context.py);
-# the largest are Grafice and Produse, which also carry the product extremes.
-MAX_CONTEXT_CHARS = 12_500
+# Input cap: about 4 500 tokens of figures. Every page fits under it (tests/test_assistant_context.py);
+# the largest are Grafice and Clienți (country level with county age mix).
+MAX_CONTEXT_CHARS = 15_000
 # The stock page's problem list, most urgent first, and example products per price band.
 STOCK_ROWS_SENT = 10
 PRICE_EXAMPLES_PER_BAND = 2
+DEFAULT_STOCK_STATUSES = ("lipsa", "putin")
 
 
 class ContextTooLarge(ValueError):
@@ -43,6 +46,9 @@ class PageView:
     section: str | None
     scope: Scope
     period: Period
+    measure: Measure = "revenue"
+    category: Category | None = None
+    statuses: tuple[str, ...] = DEFAULT_STOCK_STATUSES
 
 
 Builder = Callable[[sqlite3.Connection, PageView, list[Store]], dict[str, BaseModel]]
@@ -50,19 +56,21 @@ Builder = Callable[[sqlite3.Connection, PageView, list[Store]], dict[str, BaseMo
 
 def map_page(connection: sqlite3.Connection, view: PageView, network: list[Store]) -> dict[str, BaseModel]:
 
-    return {"rezumat": map_service.build_summary(connection, view.scope, view.period, "revenue")}
+    return {"rezumat": map_service.build_summary(connection, view.scope, view.period, view.measure)}
 
 
 def charts_page(connection: sqlite3.Connection, view: PageView, network: list[Store]) -> dict[str, BaseModel]:
 
-    scope, period = view.scope, view.period
+    scope, period, category = view.scope, view.period, view.category
     return {
-        "venit_pe_luni": charts_service.revenue_monthly(connection, scope, period, None),
-        "marja_pe_luni": charts_service.monthly_series(connection, scope, period, None, "margin"),
-        "bon_mediu_pe_luni": charts_service.monthly_series(connection, scope, period, None, "basket"),
-        "categorii": charts_service.category_breakdown(connection, scope, period, None, "revenue"),
+        "venit_pe_luni": charts_service.revenue_monthly(connection, scope, period, category),
+        "marja_pe_luni": charts_service.monthly_series(connection, scope, period, category, "margin"),
+        "bonuri_pe_luni": charts_service.monthly_series(connection, scope, period, category, "receipts"),
+        "bon_mediu_pe_luni": charts_service.monthly_series(connection, scope, period, category, "basket"),
+        "unitati_pe_luni": charts_service.monthly_series(connection, scope, period, category, "units"),
+        "categorii": charts_service.category_breakdown(connection, scope, period, category, "revenue"),
         "realizare_target": charts_service.target_attainment(connection, scope, period),
-        "top_produse": charts_service.top_products(connection, scope, period, None, "revenue", 10),
+        "top_produse": charts_service.top_products(connection, scope, period, category, "revenue", 10),
         "extreme_produse": product_extremes(connection, scope, period),
     }
 
@@ -72,7 +80,7 @@ def customers_page(
 ) -> dict[str, BaseModel]:
 
     scope = resolve_scope(network, view.scope.county_slug, None)
-    return {
+    parts: dict[str, BaseModel] = {
         "rezumat_clienti": customer_service.customer_summary(connection, scope, view.period),
         "grupe_de_varsta": customer_service.age_groups(connection, scope),
         "categorii_pe_varsta": customer_service.age_category_mix(connection, scope, view.period),
@@ -81,6 +89,9 @@ def customers_page(
         "bonuri_cu_card": customer_activity.card_split(connection, scope, view.period),
         "inscrieri": customer_activity.enrollments(connection, scope, view.period),
     }
+    if scope.level == "country":
+        parts["varste_pe_judete"] = customer_service.age_by_county(connection, tuple(network))
+    return parts
 
 
 def analyses_page(
@@ -93,7 +104,7 @@ def analyses_page(
             return {
                 "stoc_pe_farmacii": stock.stock_stores(connection, scope, period),
                 "produse_cu_probleme": stock.stock_products(
-                    connection, scope, period, None, ("lipsa", "putin"), 1
+                    connection, scope, period, view.category, view.statuses, 1
                 ),
             }
         case "promotii":
