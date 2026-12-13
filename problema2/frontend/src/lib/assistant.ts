@@ -1,7 +1,7 @@
 /** What the assistant needs to know about the address, and the wording around it. */
 
 import { ApiError } from "../api/client";
-import { ANALYSES_SECTIONS, isAnalysesSection, PAGES, type AnalysesSection, type Page, type ScopeLevel } from "./routes";
+import { ANALYSES_SECTIONS, isAnalysesSection, PAGES, type AnalysesSection, type Page, type Scope } from "./routes";
 
 /** Same limit as the API (backend/app/schemas.py). */
 export const MAX_QUESTION_LENGTH = 500;
@@ -73,7 +73,7 @@ const COUNTY_HARTA_QUESTIONS = [
 ];
 
 /** Two starter questions that the page's figures can answer at the current scope. */
-export function suggestedQuestions(view: AssistantView, scopeLevel: ScopeLevel = "country"): string[] {
+export function suggestedQuestions(view: AssistantView, scopeLevel: Scope["level"] = "country"): string[] {
   if (view.page === "harta") {
     if (scopeLevel === "store") return STORE_HARTA_QUESTIONS;
     if (scopeLevel === "county") return COUNTY_HARTA_QUESTIONS;
