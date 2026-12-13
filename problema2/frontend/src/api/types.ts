@@ -566,7 +566,7 @@ export interface Enrollments {
   months: string[];
   values: number[];
   total: number;
-  previous_total: number;
+  previous_total: number | null;
   change_pct: number | null;
 }
 

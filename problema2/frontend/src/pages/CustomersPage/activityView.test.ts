@@ -28,9 +28,10 @@ describe("card and enrolments", () => {
     expect(row).toMatchObject({ label: "Deva", valueText: "41,2%", widthPct: 41.2 });
   });
 
-  it("compares the enrolments with the same months a year earlier", () => {
-    expect(enrolmentSummary(8751, 5234, "+67,2%")).toBe(
-      "8.751 membri noi, față de 5.234 în aceleași luni de anul trecut (+67,2%)",
+  it("compares the enrolments with the same months a year earlier when available", () => {
+    expect(enrolmentSummary(3200, 2500, "+28,0%", 6)).toBe(
+      "3.200 membri noi, față de 2.500 în aceleași luni de anul trecut (+28,0%)",
     );
+    expect(enrolmentSummary(8751, null, "—", 18)).toBe("8.751 membri noi în ultimele 18 luni");
   });
 });

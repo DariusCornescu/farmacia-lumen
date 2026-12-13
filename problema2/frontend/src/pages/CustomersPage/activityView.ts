@@ -25,7 +25,15 @@ export function cardStoreRows(rows: CardStoreShare[]): BarListRow[] {
   }));
 }
 
-/** "8.751, față de 5.234 în aceleași luni de anul trecut (+67,2%)" */
-export function enrolmentSummary(total: number, previous: number, changeText: string): string {
+/** Summary line for new enrolments; skips YoY comparison when there is no non-overlapping prior period. */
+export function enrolmentSummary(
+  total: number,
+  previous: number | null,
+  changeText: string,
+  months?: number,
+): string {
+  if (previous === null) {
+    return months ? `${formatInt(total)} membri noi în ultimele ${months} luni` : `${formatInt(total)} membri noi`;
+  }
   return `${formatInt(total)} membri noi, față de ${formatInt(previous)} în aceleași luni de anul trecut (${changeText})`;
 }

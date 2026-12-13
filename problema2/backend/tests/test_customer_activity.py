@@ -49,10 +49,16 @@ def test_card_use_of_a_county_counts_its_stores(get, raw):
 
 
 def test_enrolments_per_month_with_the_year_before(get, raw):
-    body = get("/customers/enrollments", months=18)
-    assert len(body["values"]) == 18 and body["total"] == sum(body["values"])
+    short = get("/customers/enrollments", months=6)
+    assert len(short["values"]) == 6 and short["total"] == sum(short["values"])
     previous = raw.execute(
-        "SELECT COUNT(*) FROM clienti WHERE inscris_la BETWEEN '2024-05-01' AND '2025-10-31'"
+        "SELECT COUNT(*) FROM clienti WHERE inscris_la BETWEEN '2025-05-01' AND '2025-10-31'"
     ).fetchone()[0]
-    assert body["previous_total"] == previous
-    assert body["change_pct"] == pytest.approx(100 * (body["total"] / previous - 1), abs=0.05)
+    assert short["previous_total"] == previous
+    assert short["change_pct"] == pytest.approx(100 * (short["total"] / previous - 1), abs=0.05)
+
+    # At 18 months there is no non-overlapping prior-year window, so comparison is omitted.
+    full = get("/customers/enrollments", months=18)
+    assert len(full["values"]) == 18 and full["total"] == sum(full["values"])
+    assert full["previous_total"] is None
+    assert full["change_pct"] is None

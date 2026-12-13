@@ -9,7 +9,7 @@ from collections import defaultdict
 from datetime import date, timedelta
 
 from app.config import DATA_END
-from app.domain.periods import Period, year_before
+from app.domain.periods import Period
 from app.domain.rules import AGE_GROUP_LABELS, age_group, growth_pct, pct
 from app.domain.scope import Scope, Store
 from app.repositories import customers as customers_repo
@@ -145,16 +145,27 @@ def card_split(conn: sqlite3.Connection, scope: Scope, period: Period) -> CardSp
 
 
 def enrollments(conn: sqlite3.Connection, scope: Scope, period: Period) -> Enrollments:
-    previous_months = tuple(year_before(month) for month in period.months)
+    previous_months = period.comparison_months or ()
     counts = customers_repo.enrollments_by_month(conn, (*period.months, *previous_months), scope.county)
     values = [counts.get(month, 0) for month in period.months]
+    total = sum(values)
+    if not period.has_comparison:
+        return Enrollments(
+            county=county_ref(scope),
+            period=period_info(period),
+            months=list(period.months),
+            values=values,
+            total=total,
+            previous_total=None,
+            change_pct=None,
+        )
     previous = sum(counts.get(month, 0) for month in previous_months)
     return Enrollments(
         county=county_ref(scope),
         period=period_info(period),
         months=list(period.months),
         values=values,
-        total=sum(values),
+        total=total,
         previous_total=previous,
-        change_pct=growth_pct(sum(values), previous),
+        change_pct=growth_pct(total, previous),
     )

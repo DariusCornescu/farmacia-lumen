@@ -114,7 +114,12 @@ export function EnrollmentsCard({ county, months }: Filters) {
       title="Înscrieri pe lună"
       subtitle={
         query.data
-          ? enrolmentSummary(query.data.total, query.data.previous_total, formatDelta(query.data.change_pct)) + "."
+          ? enrolmentSummary(
+              query.data.total,
+              query.data.previous_total,
+              formatDelta(query.data.change_pct),
+              query.data.months.length,
+            ) + "."
           : undefined
       }
       query={query}

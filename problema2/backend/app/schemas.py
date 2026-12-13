@@ -659,8 +659,8 @@ class Enrollments(BaseModel):
     months: list[str]
     values: list[int]
     total: int
-    # The same months a year earlier: members enrolled since 2019, so it is always there.
-    previous_total: int
+    # Same months a year earlier; None for 18 months where shifting by a year would overlap.
+    previous_total: int | None
     change_pct: float | None
 
 

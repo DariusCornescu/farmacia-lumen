@@ -88,7 +88,7 @@ const SERIES: Record<SeriesKind, SeriesSpec> = {
     title: "Bon mediu",
     shape: "line",
     describe: (_max, count) => ({
-      subtitle: "lei pe bon, în medie",
+      subtitle: "venit net pe total bonuri (inclusiv retururi)",
       onBar: (v) => formatFixed(v, count > 8 ? 1 : 2),
       full: (v) => `${formatFixed(v, 2)} lei`,
     }),
