@@ -57,10 +57,10 @@ Pe cele 301 zile din baza de date, fără promoții:
 
 | | Baseline | Metoda propusă, fără limită | Limită 1.300 km/traseu | Limită 1.050 km/traseu |
 |---|---|---|---|---|
-| Episoade fără stoc | 70.994 | 3.253 | 3.231 | 3.534 |
-| Km parcurși | 921.800 | 258.334 | 262.587 | 300.047 |
-| Unități expirate | 10.584 | 993 | 993 | 1.054 |
-| Curse | 1.900 | 424 | 437 | 469 |
+| Episoade fără stoc | 70.994 | 3.316 | 3.231 | 3.609 |
+| Km parcurși | 921.800 | 267.048 | 270.545 | 311.565 |
+| Unități expirate | 10.584 | 777 | 773 | 753 |
+| Curse | 1.900 | 461 | 472 | 521 |
 
 Metoda nu este mai slabă decât baseline-ul la nicio metrică, în niciuna dintre variante.
 Ablațiile (`ablation.py`) arată că cea mai mare parte din câștig vine din vizitele după nevoie,
@@ -93,7 +93,9 @@ python -m unittest discover -s tests -t .
 - `verify_baseline.py` rulează formula baseline din `ENUNT.md` și compară rezultatul cu fiecare
   tabel de jurnal din baza de date. Se oprește cu codul 1 dacă vreun rând diferă.
 - `compare_policies.py` rulează baseline-ul și politica bazată pe nevoie pe aceleași zile și le
-  afișează una lângă alta. Se oprește cu codul 1 dacă politica nouă este mai slabă decât
+  afișează una lângă alta (implicit fără promoții, ca în tabelul de mai sus; `--promotions`
+  activează calendarul de promoții, iar `--router savings` folosește Clarke & Wright cu căutare
+  locală în loc de ACO). Se oprește cu codul 1 dacă politica nouă este mai slabă decât
   baseline-ul la episoade fără stoc, km sau produse expirate. Politica nouă rulează fără limită
   de lungime a traseului și cu fiecare limită din `--max-route-km` (implicit: 1300 și 1050 km).
 - `ablation.py` descompune câștigul pe părți: adaugă o parte pe rând la baseline, scoate o parte
@@ -148,8 +150,7 @@ căutare locală opțională), `GeneticRouter` (cu căutare locală opțională)
 - `lumen.forecast.DemandEstimator`: medie mobilă exponențială a vânzărilor zilnice pe magazin
   și produs. Zilele care s-au încheiat cu raftul gol sunt sărite, ca o rupere de stoc să nu
   tragă estimarea spre zero. Datele promoțiilor vin din calendar, iar creșterea fiecărei
-  promoții este învățată din vânzările ei (`compare_policies.py --no-promotions` dezactivează
-  asta).
+  promoții este învățată din vânzările ei (`compare_policies.py --promotions` activează asta).
 - `lumen.policies.need_based.NeedBasedPolicy`: vizitează un magazin când episoadele fără stoc
   așteptate azi depășesc un prag care crește cu distanța față de depozit. Magazinele apropiate
   de un camion care pleacă oricum se alătură lui dacă ar avea nevoie de o vizită în câteva

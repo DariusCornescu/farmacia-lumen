@@ -18,9 +18,11 @@ from lumen.metrics import Metrics, MetricsCollector
 from lumen.policies.baseline import BaselinePolicy
 from lumen.policies.need_based import NeedBasedPolicy
 from lumen.routing.aco import AcoRouter
+from lumen.routing.base import Router
 from lumen.routing.comparison import OptimalityGap, RouterWithReference
 from lumen.routing.direct import DirectRouter
 from lumen.routing.exact import ExactRouter
+from lumen.routing.savings import SavingsRouter
 from lumen.scenario import Scenario, load_scenario
 from lumen.shelf_life import SellThroughRule
 from lumen.simulator import Simulator
@@ -70,11 +72,15 @@ def run_baseline(scenario: Scenario) -> Metrics:
 
 
 def run_need_based(
-    scenario: Scenario, max_route_km: int | None, use_promotions: bool = True
+    scenario: Scenario,
+    max_route_km: int | None,
+    use_promotions: bool = False,
+    router_name: str = "aco",
 ) -> Variant:
     estimator = DemandEstimator(promotions=scenario.promotions if use_promotions else ())
     sell_through = SellThroughRule()
-    router = RouterWithReference(AcoRouter(), ExactRouter())
+    base_router: Router = SavingsRouter(local_search=True) if router_name == "savings" else AcoRouter()
+    router = RouterWithReference(base_router, ExactRouter())
     collector = MetricsCollector()
     Simulator(
         scenario,
@@ -143,9 +149,20 @@ def main() -> int:
         help="route-length limits to compare, in km (the unlimited run is always included)",
     )
     parser.add_argument(
+        "--promotions",
+        action="store_true",
+        help="use the promotion calendar when estimating demand (off by default, matching README.md)",
+    )
+    parser.add_argument(
         "--no-promotions",
         action="store_true",
-        help="ignore the promotion calendar when estimating demand",
+        help="ignore the promotion calendar when estimating demand (default)",
+    )
+    parser.add_argument(
+        "--router",
+        choices=("aco", "savings"),
+        default="aco",
+        help="routing method for the need-based policy (aco or Clarke & Wright + local search)",
     )
     args = parser.parse_args()
     if not args.db.exists():
@@ -154,18 +171,20 @@ def main() -> int:
 
     scenario = load_scenario(args.db)
     baseline = run_baseline(scenario)
-    use_promotions = not args.no_promotions
+    use_promotions = args.promotions and not args.no_promotions
     variants = [
-        run_need_based(scenario, limit, use_promotions) for limit in (None, *args.max_route_km)
+        run_need_based(scenario, limit, use_promotions, args.router)
+        for limit in (None, *args.max_route_km)
     ]
 
+    router_label = "Clarke & Wright + local search" if args.router == "savings" else "ACO"
     print(f"{scenario.first_day} to {scenario.last_day}, same supplier receipts and demand")
-    print("Need-based policy with ACO routing, under each limit on the length of one route")
+    print(f"Need-based policy with {router_label} routing, under each limit on the length of one route")
     print(f"Demand estimate uses the promotion calendar: {'yes' if use_promotions else 'no'}\n")
     print(format_comparison(baseline, variants))
     print()
     print(format_changes(baseline, variants))
-    print("\nACO vs exact optimum:")
+    print(f"\n{router_label} vs exact optimum:")
     for variant in variants:
         print(format_gap(variant))
 
